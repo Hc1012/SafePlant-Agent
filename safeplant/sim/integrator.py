@@ -45,6 +45,8 @@ class SimResult:
     tripped: np.ndarray
     trip_time: float | None
     trip_cause: str | None
+    T_peak_dense: float = float("nan")  # max T over solver-internal steps,
+    t_peak_dense: float = float("nan")  # not just the dt_control samples
     events_applied: list[dict] = field(default_factory=list)
 
 
@@ -70,6 +72,7 @@ def simulate(p: PlantParams, sim_cfg: dict, sensor_cfg: dict,
     x = np.array(x0, dtype=float)
     q_c_applied_prev = controller.u_bias if controller is not None else 0.0
 
+    T_peak_dense, t_peak_dense = float(x0[1]), 0.0
     X = np.empty((n, 3)); DT = np.empty(n)
     U = np.empty(n); QC = np.empty(n); FF = np.empty(n)
     TRIP = np.zeros(n, dtype=bool)
@@ -129,6 +132,9 @@ def simulate(p: PlantParams, sim_cfg: dict, sensor_cfg: dict,
         )
         if not sol.success:
             raise RuntimeError(f"solve_ivp failed at t={t:.2f}: {sol.message}")
+        j = int(np.argmax(sol.y[1]))
+        if sol.y[1, j] > T_peak_dense:
+            T_peak_dense, t_peak_dense = float(sol.y[1, j]), float(t + sol.t[j])
         x = sol.y[:, -1]
         q_c_applied_prev = q_c
 
@@ -138,5 +144,6 @@ def simulate(p: PlantParams, sim_cfg: dict, sensor_cfg: dict,
         u_cmd=U, q_c_applied=QC, feed_factor=FF, tripped=TRIP,
         trip_time=None if interlock is None else interlock.trip_time,
         trip_cause=None if interlock is None else interlock.trip_cause,
+        T_peak_dense=T_peak_dense, t_peak_dense=t_peak_dense,
         events_applied=applied,
     )

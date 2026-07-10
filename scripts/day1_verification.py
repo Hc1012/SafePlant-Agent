@@ -26,6 +26,7 @@ sys.path.insert(0, str(ROOT))
 from safeplant.models.cstr import (PlantParams, jacobian, rhs, steady_state,
                                    steady_state_sweep)
 
+(ROOT / "out").mkdir(exist_ok=True)
 p = PlantParams.from_yaml(ROOT / "configs/plant_nominal.yaml")
 
 # ---- 1. Exact q_c for the intended design point --------------------------

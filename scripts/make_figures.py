@@ -46,8 +46,10 @@ out = ROOT / "docs/figures"
 out.mkdir(parents=True, exist_ok=True)
 fig.savefig(out / "headline_coolant_loss.png", dpi=150)
 print("wrote docs/figures/headline_coolant_loss.png")
-print("with interlock   : peak %.1f K, final %.1f K, trip @ %.1f (%s)" % (
-    with_il["report"]["T_peak"], with_il["report"]["T_final"],
+print("with interlock   : peak %.1f K (dense; logged %.1f), final %.1f K, trip @ %.1f (%s)" % (
+    with_il["report"]["T_peak_dense"], with_il["report"]["T_peak"],
+    with_il["report"]["T_final"],
     with_il["report"]["trip_time"], with_il["report"]["trip_cause"]))
-print("without interlock: peak %.1f K, final %.1f K (sustained hot branch)" % (
-    no_il["report"]["T_peak"], no_il["report"]["T_final"]))
+print("without interlock: peak %.1f K (dense; logged %.1f), final %.1f K (sustained hot branch)" % (
+    no_il["report"]["T_peak_dense"], no_il["report"]["T_peak"],
+    no_il["report"]["T_final"]))

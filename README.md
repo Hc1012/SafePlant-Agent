@@ -27,7 +27,7 @@ see `docs/DESIGN.md`.
 
 ```bash
 pip install -e .          # or: pip install numpy scipy pandas pyyaml matplotlib pyarrow
-pytest                    # 12 tests, ~10 s
+pytest                    # 14 tests, ~12 s
 python scripts/day1_verification.py   # steady state, eigenvalues, S-curve (the gate)
 python scripts/make_figures.py        # reproduce the two headline runs + figure
 python scripts/margin_study.py        # trip-recovery margin grid
@@ -35,8 +35,10 @@ python scripts/run_scenario.py configs/scenarios/nominal.yaml
 ```
 
 Every run writes `trajectory.parquet`, a provenance `manifest.json` (config
-SHA-256s, seed, git SHA, trajectory hash, library versions), and an
-`envelope_report.json` to `out/runs/<run_id>/`. Same config + same seed →
+SHA-256s, seed, git SHA + dirty flag, SHA-256 of the parquet file itself,
+and numpy/scipy/pandas/PyYAML/pyarrow versions), and an
+`envelope_report.json` (including the dense solver-resolution peak
+temperature) to `out/runs/<run_id>/`. Same config + same seed →
 bit-identical trajectory, enforced by test.
 
 ## The plant, briefly
@@ -63,7 +65,10 @@ physically not). The dynamic coolant-supply-temperature margin (~+2–3 K) is
 about a third of the static one (+7 K). And the trip system's real guarantee
 is termination to cold shutdown from every studied state — peak temperature
 is set by the state at trip, not by cooling capacity. Numbers, methods, and
-the two anti-windup bugs found along the way: `docs/DESIGN.md`.
+the two anti-windup bugs found along the way: `docs/DESIGN.md`. Every
+departure from the original spec — including the formal proof that the
+specified single-loop PI cannot work — is registered with evidence in
+`docs/DEVIATIONS.md`.
 
 ## Repository map
 
@@ -75,8 +80,9 @@ safeplant/control/  PI + cascade with anti-windup, ramping, filtering
 safeplant/safety/   envelope checker (pure), independent latching interlock
 safeplant/run/      scenario runner: parquet log + provenance manifest
 scripts/            day-1 gate, headline figures, margin study, CLI
-tests/              12 tests covering the six week-1 spec areas
-docs/               WEEK1_SPEC.md, DESIGN.md, figures
+safeplant/faults/   fault interface stub (implementations: week 2)
+tests/              14 tests covering the six week-1 spec areas
+docs/               WEEK1_SPEC.md, DESIGN.md, DEVIATIONS.md, figures
 ```
 
 ## Non-goals (this week) and limitations

@@ -30,3 +30,43 @@ def test_balance_closure_washout():
                  events=[{"t": 0.0, "param": "C_Af", "value": 0.0}], seed=1)
     analytic = 0.8 * np.exp(-(p0.q / p0.V) * r.t)
     assert np.max(np.abs(r.x[:, 0] - analytic)) < 1e-6
+
+
+def test_coolant_step_sign():
+    """Spec section 2: +10 L/min coolant from the design point must COOL the
+    reactor. Open-loop, noiseless, short horizon (the plant is an unstable
+    saddle, so we check the initial response, not a new steady state)."""
+    class Fixed:   # fixed-flow "controller" = open-loop step under ZOH
+        u_bias = Q_C_DESIGN + 10.0
+        def step(self, T):
+            return Q_C_DESIGN + 10.0
+    r = simulate(P, SIM, NOISELESS, Fixed(), None, t_end=2.0,
+                 x0=np.array([0.5, 350.0036, 300.0006]), seed=1)
+    assert r.x[-1, 2] < 300.0                      # jacket colder
+    assert r.x[-1, 1] < 350.0                      # reactor cooling
+    assert np.all(np.diff(r.x[r.t <= 1.0, 1]) <= 1e-9)   # monotone early fall
+
+
+def test_balance_residual_closure():
+    """Nominal balance closure, three ways: (a) each balance residual is zero
+    at the fsolve steady state to near machine precision; (b) a noiseless
+    open-loop hold AT the steady state drifts < 1e-6 over 4 min despite the
+    +3.1/min instability (possible only if model and integrator agree);
+    (c) the logged dTdt_true column equals rhs recomputed from logged states
+    and applied flow — closure of the logging path itself."""
+    x_ss, _ = steady_state(P, Q_C_DESIGN, np.array([0.5, 350.0, 300.0]))
+    resid = rhs(x_ss, Q_C_DESIGN, P)
+    assert abs(resid[0]) < 1e-10   # mass balance
+    assert abs(resid[1]) < 1e-10   # reactor energy balance
+    assert abs(resid[2]) < 1e-10   # jacket energy balance
+
+    class Fixed:
+        u_bias = Q_C_DESIGN
+        def step(self, T):
+            return Q_C_DESIGN
+    r = simulate(P, SIM, NOISELESS, Fixed(), None, t_end=4.0, x0=x_ss, seed=1)
+    assert np.max(np.abs(r.x - x_ss)) < 1e-6
+
+    for k in range(1, len(r.t)):
+        recomputed = rhs(r.x[k], r.q_c_applied[k - 1], P)[1]
+        assert abs(r.dTdt[k] - recomputed) < 1e-9

@@ -41,6 +41,16 @@ def _git_sha() -> str:
         return "unknown"
 
 
+def _git_dirty() -> bool | None:
+    try:
+        out = subprocess.check_output(
+            ["git", "status", "--porcelain"], cwd=ROOT, text=True,
+            stderr=subprocess.DEVNULL)
+        return bool(out.strip())
+    except Exception:
+        return None
+
+
 def run_scenario(scenario_path: str | Path, out_root: Path | None = None) -> dict:
     scenario_path = Path(scenario_path)
     sc = yaml.safe_load(scenario_path.read_text())
@@ -86,6 +96,8 @@ def run_scenario(scenario_path: str | Path, out_root: Path | None = None) -> dic
 
     report = check_trajectory(res.t, res.x[:, 1], res.x[:, 0], res.x[:, 2],
                               res.dTdt, res.u_cmd, p.q_c_max, lim)  # authority alarm watches the COMMAND
+    report["T_peak_dense"] = res.T_peak_dense       # max over solver-internal
+    report["t_peak_dense"] = res.t_peak_dense       # steps, not 0.1-min samples
     report["trip_fired"] = bool(res.tripped.any())
     report["trip_time"] = res.trip_time
     report["trip_cause"] = res.trip_cause
@@ -103,7 +115,8 @@ def run_scenario(scenario_path: str | Path, out_root: Path | None = None) -> dic
     run_id = f"{scenario_path.stem}-{uuid.uuid4().hex[:8]}"
     out_dir = (out_root or (ROOT / "out/runs")) / run_id
     out_dir.mkdir(parents=True, exist_ok=True)
-    df.to_parquet(out_dir / "trajectory.parquet", index=False)
+    parquet_path = out_dir / "trajectory.parquet"
+    df.to_parquet(parquet_path, index=False)
 
     manifest = {
         "run_id": run_id,
@@ -116,11 +129,16 @@ def run_scenario(scenario_path: str | Path, out_root: Path | None = None) -> dic
         "envelope_config_sha256": _sha256(env_cfg_path),
         "seed": seed,
         "git_sha": _git_sha(),
-        "trajectory_sha256": hashlib.sha256(
+        "git_dirty": _git_dirty(),
+        "trajectory_sha256": _sha256(parquet_path),    # the actual file bytes
+        "trajectory_data_sha256": hashlib.sha256(      # format-independent
             df.to_csv(index=False, float_format="%.12g").encode()).hexdigest(),
         "versions": {
             "python": platform.python_version(),
             "numpy": np.__version__, "pandas": pd.__version__,
+            "scipy": __import__("scipy").__version__,
+            "pyyaml": yaml.__version__,
+            "pyarrow": __import__("pyarrow").__version__,
         },
     }
     (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2))

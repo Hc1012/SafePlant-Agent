@@ -46,7 +46,13 @@ off, the jacket heats toward reactor temperature (294 K → 317 K in under a
 minute), destroying cooling authority for the next upswing. Each cycle
 amplifies; runaway follows in ~2 minutes. Structurally, the unstable pole
 (+3.10 /min) and the jacket lag (−3.69 /min) sit at nearly the same
-frequency, so the actuator path has essentially no phase budget.
+frequency, so the actuator path has essentially no phase budget. This is now
+also established formally: closing a discrete PI loop on the linearised,
+ZOH-discretised plant gives a **minimum closed-loop spectral radius of 1.073**
+over K_c ∈ [−1, −2000] × τ_I ∈ [0.2, 100] min including the P-only limit —
+no PI of the specified structure stabilises even the linear plant. Evidence,
+mechanism, and revised acceptance criteria: `docs/DEVIATIONS.md` (D1),
+reproduce with `python scripts/single_pi_infeasibility.py`.
 
 **Resolution: cascade control** — fast inner PI on T_j manipulating q_c,
 outer PI on T setting T_j_sp. This is the standard architecture for jacketed
@@ -139,8 +145,14 @@ min), one variable changed:
 | | Interlock ENABLED | Interlock DISABLED |
 |---|---|---|
 | Rate trip (8 K/min, 0.5 min sustained) | fires at **t = 30.5** | — |
-| Peak T | 425.6 K | 437.7 K |
+| Peak T (dense, solver-internal steps) | **428.3 K** | **440.8 K** |
+| Peak T (0.1-min logged samples) | 425.6 K | 437.7 K |
 | Final state | **cold shutdown, 290 K** | **hot branch, 386 K — sustained violation, indefinitely** |
+
+Peaks are computed from the solver's internal integration steps
+(`T_peak_dense` in every envelope report), not only the 0.1-min control-grid
+samples — during burnout dT/dt exceeds 500 K/min, so sampling alone
+understates the peak by ~3 K here.
 
 The honest reading: both cases burn most of the in-vessel inventory and both
 peak far above the 380 K limit — the event was already unrecoverable in peak
@@ -155,16 +167,19 @@ scope and listed as model limitations.
 1. No pressure state or relief system; temperature is the safety proxy.
 2. The margin-study grid assumes T_j = 300 K at trip; in the headline event
    the jacket is hotter (~317 K) by trip time, which is why the observed
-   peak (425.6 K) differs from the corresponding grid cell (443 K).
+   peak (428.3 K) differs from the corresponding grid cell (443 K).
 3. The control-authority alarm watches the controller *command* against the
    design maximum; it does not yet know about utility-side availability.
 4. Valve duty under noise (q_c std ≈ 46 L/min) is high; see §2.
-5. `scripts/margin_study.py` runs its grid on import — script, not library.
 
-## 7. Test inventory (12 tests, all green)
+## 7. Test inventory (14 tests, all green)
 
 Steady-state recovery; integrator accuracy against the closed-form washout
-solution; hold / setpoint / disturbance / windup-mechanism / supply-upset
-(controller, 5); envelope checker on synthetic trajectories; interlock
-recovery to cold shutdown; unprotected-case violation detection; determinism
-(same seed → identical trajectory SHA-256, different seed → different).
+solution; explicit +10 L/min coolant-sign step; three-way balance-residual
+closure (per-balance residuals at the steady state, open-loop hold drift
+< 10⁻⁶ over 4 min despite the +3.1/min instability, and logged dT/dt equal
+to recomputed rhs); hold / setpoint / disturbance / windup-mechanism /
+supply-upset (controller, 5); envelope checker on synthetic trajectories;
+interlock recovery to cold shutdown; unprotected-case violation detection;
+determinism (same seed → identical parquet SHA-256, different seed →
+different).
