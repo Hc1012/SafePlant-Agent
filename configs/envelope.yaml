@@ -1,0 +1,19 @@
+# Two-tier safe operating envelope. Trip limits act via the independent
+# interlock on TRUE plant state; alarms are logged (later: shown to agent).
+trip:
+  T_high: 380.0          # K
+  dTdt_high: 8.0         # K/min
+  dTdt_sustain: 0.5      # min the rate must persist before tripping
+alarm:
+  T_high: 365.0     # K
+  T_low: 335.0      # K
+  C_A_low: 0.4      # mol/L (quality band)
+  C_A_high: 0.6     # mol/L
+  T_j_high: 330.0   # K
+  q_c_sat_frac: 0.9    # fraction of q_c_max
+  q_c_sat_time: 2.0    # min sustained saturation before alarm
+interlock:
+  action:
+    q_c: max        # command coolant to maximum available
+    feed_cut: true  # q -> 0
+  latching: true

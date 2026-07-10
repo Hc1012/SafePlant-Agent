@@ -1,0 +1,43 @@
+# SafePlant Agent — nominal plant parameters
+# Reactor set: canonical literature CSTR (Seborg/Bequette lineage).
+# Jacket set: constructed for this project; verified in scripts/day1_verification.py.
+plant:
+  q: 100.0        # L/min
+  V: 100.0        # L
+  C_Af: 1.0       # mol/L
+  T_f: 350.0      # K
+  k0: 7.2e+10      # 1/min
+  EoverR: 8750.0  # K
+  dHr: 5.0e+4      # J/mol  (-dHr of reaction; positive = exothermic)
+  rho_cp: 239.0   # J/(L K)
+  UA: 5.0e+4       # J/(min K)
+  V_j: 20.0       # L
+  rho_cp_j: 4180.0  # J/(L K), water
+  T_j_in: 290.0   # K
+  q_c_min: 0.0    # L/min
+  q_c_max: 200.0  # L/min
+
+design_point:
+  C_A: 0.5     # mol/L (expected)
+  T: 350.0     # K (expected)
+  T_j: 300.0   # K (expected)
+  q_c: 59.81   # L/min (expected; verified value written to docs/DESIGN.md)
+
+simulation:
+  dt_control: 0.1   # min, control/logging period (zero-order hold on q_c)
+  method: LSODA     # solve_ivp method between control samples
+  rtol: 1.0e-8
+  atol: 1.0e-10
+
+sensors:
+  seed: 20260710
+  T:   {period: 0.1, sigma: 0.3}    # K
+  T_j: {period: 0.1, sigma: 0.3}    # K
+  C_A: {period: 1.0, sigma_rel: 0.015}  # 1.5% of reading
+  q_c: {period: 0.1, sigma_rel: 0.01}
+
+controller:
+  T_sp: 350.0
+  Kc: -8.0        # (L/min)/K — negative: T above setpoint -> more coolant. Tuned; see DESIGN.md
+  tau_I: 3.0      # min
+  u_bias: 59.81   # L/min, nominal coolant flow

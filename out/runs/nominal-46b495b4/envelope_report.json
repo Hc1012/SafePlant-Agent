@@ -1,0 +1,17 @@
+{
+  "trip_T_violated": false,
+  "trip_T_first": null,
+  "trip_rate_violated": true,
+  "trip_rate_first": 2.7,
+  "any_trip_violated": true,
+  "alarm_T_high_first": 2.7,
+  "alarm_T_low_first": 3.4000000000000004,
+  "alarm_quality_first": 2.6,
+  "alarm_Tj_high_first": null,
+  "alarm_qc_saturation_first": 4.6000000000000005,
+  "T_peak": 375.9688985367295,
+  "T_final": 290.0144141452211,
+  "trip_fired": true,
+  "trip_time": 2.7,
+  "trip_cause": "dTdt_sustained"
+}
