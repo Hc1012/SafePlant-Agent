@@ -19,7 +19,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from ..control.pi import PIController
+from ..control.pi import CascadeController, PIController
 from ..models.cstr import PlantParams
 from ..safety.envelope import EnvelopeLimits, check_trajectory
 from ..safety.interlock import Interlock
@@ -59,11 +59,19 @@ def run_scenario(scenario_path: str | Path, out_root: Path | None = None) -> dic
 
     controller = None
     if sc.get("controller_enabled", True):
-        controller = PIController(
-            Kc=float(ctrl_cfg["Kc"]), tau_I=float(ctrl_cfg["tau_I"]),
-            u_bias=float(ctrl_cfg["u_bias"]), T_sp=float(ctrl_cfg["T_sp"]),
-            u_min=p.q_c_min, u_max=p.q_c_max,
-            dt=float(sim_cfg["dt_control"]))
+        dt = float(sim_cfg["dt_control"])
+        oc, ic = ctrl_cfg["outer"], ctrl_cfg["inner"]
+        controller = CascadeController(
+            outer=PIController(Kc=float(oc["Kc"]), tau_I=float(oc["tau_I"]),
+                               u_bias=float(oc["bias"]), T_sp=float(oc["T_sp"]),
+                               u_min=float(oc["out_min"]), u_max=float(oc["out_max"]),
+                               dt=dt, T_filter_tau=float(oc.get("pv_filter_tau", 0.0)),
+                               sp_ramp_rate=float(oc.get("sp_ramp_rate", 0.0))),
+            inner=PIController(Kc=float(ic["Kc"]), tau_I=float(ic["tau_I"]),
+                               u_bias=float(ic["bias"]), T_sp=float(oc["bias"]),
+                               u_min=p.q_c_min, u_max=p.q_c_max, dt=dt,
+                               T_filter_tau=float(ic.get("pv_filter_tau", 0.0))),
+            slew_rate=float(ctrl_cfg.get("slew_rate", 0.0)))
 
     interlock = Interlock(lim, dt=float(sim_cfg["dt_control"]),
                           enabled=bool(sc.get("interlock_enabled", True)))
@@ -77,7 +85,7 @@ def run_scenario(scenario_path: str | Path, out_root: Path | None = None) -> dic
                    events=sc.get("events", []), seed=seed)
 
     report = check_trajectory(res.t, res.x[:, 1], res.x[:, 0], res.x[:, 2],
-                              res.dTdt, res.q_c_applied, p.q_c_max, lim)
+                              res.dTdt, res.u_cmd, p.q_c_max, lim)  # authority alarm watches the COMMAND
     report["trip_fired"] = bool(res.tripped.any())
     report["trip_time"] = res.trip_time
     report["trip_cause"] = res.trip_cause

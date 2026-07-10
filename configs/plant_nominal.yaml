@@ -37,7 +37,23 @@ sensors:
   q_c: {period: 0.1, sigma_rel: 0.01}
 
 controller:
-  T_sp: 350.0
-  Kc: -8.0        # (L/min)/K — negative: T above setpoint -> more coolant. Tuned; see DESIGN.md
-  tau_I: 3.0      # min
-  u_bias: 59.81   # L/min, nominal coolant flow
+  # Cascade architecture — REQUIRED for this plant; single PI on q_c cannot
+  # stabilise the design point (see docs/DESIGN.md, controller finding).
+  # Tuned empirically 2026-07-10; stability envelope: outer PV filter <= 0.05
+  # min, NO MV slew limit (any smoothing device destabilises — the loop has
+  # ~no phase budget against the +3.1/min pole).
+  outer:               # reactor T -> jacket setpoint T_j_sp
+    T_sp: 350.0
+    Kc: 3.5            # K/K, POSITIVE (dT/dT_j > 0)
+    tau_I: 3.0         # min
+    bias: 300.0        # K
+    out_min: 286.0     # K, achievable jacket range
+    out_max: 345.0
+    pv_filter_tau: 0.05   # min; 0.2 destabilises (31 deg phase loss at 3 rad/min)
+    sp_ramp_rate: 1.0     # K/min; never STEP an exothermic reactor's T_sp
+  inner:               # jacket T_j -> coolant flow q_c
+    Kc: -30.0          # (L/min)/K, NEGATIVE (dT_j/dq_c < 0); -15 destabilises
+    tau_I: 0.5         # min
+    bias: 59.81        # L/min
+    pv_filter_tau: 0.05
+  slew_rate: 0.0       # L/min per step; MUST stay 0 (10/20/40/60/80 all unstable)

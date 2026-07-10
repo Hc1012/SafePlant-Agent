@@ -95,7 +95,12 @@ def simulate(p: PlantParams, sim_cfg: dict, sensor_cfg: dict,
         for key in M:
             M[key].append(m[key])
 
-        u_cmd = controller.step(m["T"]) if controller is not None else 0.0
+        if controller is None:
+            u_cmd = 0.0
+        elif hasattr(controller, "inner"):   # cascade
+            u_cmd = controller.step(m["T"], m["T_j"])
+        else:
+            u_cmd = controller.step(m["T"])
 
         # -- interlock has absolute priority -----------------------------
         if interlock is not None:
