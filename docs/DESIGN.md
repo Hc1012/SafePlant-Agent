@@ -529,9 +529,11 @@ only in the second. Macro-F1 on the validation split (`results_sha256 =
 | random forest | 0.652 | **0.706** (+0.054) | 0.663 |
 
 **Physics residuals add modest value on top of raw** — +0.017 (logreg), +0.054
-(RF). And **residual-only < raw < raw+residual** for both models: the residuals
-are *complementary* to the raw window, not a replacement for it. This is the
-classical-model answer to the project's question — residuals help, modestly —
+(RF). **Raw+residual performs best for both models. Residual-only is below raw
+for logistic regression but slightly above raw for random forest, so residuals
+are complementary overall but their standalone value depends on the
+classifier.** This is the classical-model answer to the project's question —
+residuals help, modestly —
 and it is the interpretive anchor for the Week-5 LLM ablation on the same
 harness.
 
@@ -581,8 +583,9 @@ in Week 3.
   never used. The honest detect-vs-diagnose inversion (DEVIATIONS D14).
 - **F3 mild and F4 mild poorly diagnosed** — CONFIRMED (0.31 each).
 - **Residuals give a modest macro-F1 improvement** — CONFIRMED (+0.017 logreg,
-  +0.054 RF), and residual-only < raw < raw+residual (complementary, not a
-  replacement).
+  +0.054 RF). Raw+residual is best for both; residual-only is below raw for
+  logistic regression but slightly above raw for random forest — complementary
+  overall, with standalone value that depends on the classifier.
 - **Nominal confused with the mild actuator faults** — CONFIRMED (nominal recall
   0.72; misdiagnoses scatter into F3/F4 mild).
 

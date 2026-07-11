@@ -116,8 +116,10 @@ marked NOT SCORABLE rather than claimed as diagnosed.
 
 The primary ablation is **raw vs raw+residual** (same raw block in both;
 residuals added only in the second). Physics residuals add **modest value on top
-of raw** (+0.017 logreg, +0.054 random forest macro-F1), and residual-only <
-raw < raw+residual — residuals are complementary, not a replacement. Recall is
+of raw** (+0.017 logreg, +0.054 random forest macro-F1). Raw+residual performs
+best for both models; residual-only is below raw for logistic regression but
+slightly above raw for random forest, so residuals are complementary overall but
+their standalone value depends on the classifier. Recall is
 reported **by severity**, which cuts both ways: F1 mild 0.94 but F1 severe only
 0.55 (the dangerous case is the weaker one — D13); F3 severe 0.76 but F3 mild
 0.31. F5 is trivially diagnosed (recall 1.0) via the frozen sensor's zero
