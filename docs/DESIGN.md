@@ -352,3 +352,129 @@ divergence > 0.02). Confounders (3): locked bounds equal the calibrated
 values; schedule determinism and in-bounds; confounded nominal benign.
 Dataset (1): micro-dataset index integrity (rows = runs on disk, hashes and
 ground truth match manifests, dataset SHA well-formed).
+
+---
+
+# Week 3 — the detection layer: classical baseline, then physics residuals
+
+Week 3 builds the first layer that *reads* the fault dataset and decides
+"something is wrong", in the order locked by decision (a): a classical
+multivariate-SPC baseline before any physics-residual work. Everything is
+fit and reported on **train only** under a locked leakage split (nominal seeds
+0-6 fit, 7-8 calibrate limits + persistence, seed 9 reports FAR); eval
+(100-109) is neither generated nor read. All predictions were pre-registered
+in `WEEK3_SPEC.md` and are reported here as **confirmed or refuted, never
+enforced as tests** — a genuine miss is a finding.
+
+## 13. Part A — classical MSPC baseline (PCA + T² + SPE)
+
+The detector sees only the five noisy/commanded signals `[C_A_meas, T_meas,
+T_j_meas, u_cmd, q_c_meas]`; the flow is the **noisy readback** (`q_c_meas`,
+std ≈ 62 L/min), never the hidden true applied flow (decision a).
+`load_observation` structurally drops true-state columns so the detector
+cannot cheat.
+
+**Frozen 95 % component rule (correction 2).** PCA on nominal-fit data retains
+**4 of 5 components** (98.7 % variance; three reach only 93 %). SPE therefore
+rides a **1-dimensional residual subspace** — thin but not degenerate. Reported
+as-is; the rule was not relaxed after seeing fault performance.
+
+**The false-alarm finding.** Calibrated honestly (persistence N=11 on seeds
+7-8, 0.67 % there), the baseline's held-out FAR on **seed 9 is 4.0 %** — four
+times the 1 % budget — and it is **T²-driven** (T² 3.16 %, SPE 1.50 %). A benign
+confounder shifts the operating point *along* normal correlation directions,
+inflating T² exactly like a real magnitude excursion; static MSPC cannot
+separate the two. This was not tuned away (that would require the reporting
+seed). SPE, which watches correlation *structure*, is far less confounder-
+sensitive.
+
+## 14. Part B — physics residuals
+
+Two model-grounded streams (one-step-ahead prediction with the plant's own rhs
+at nominal parameters, driven by the **noisy** measured flow). The process
+residual's three components map to balances: mass (C_A), reactor energy (T),
+jacket energy (T_j), monitored jointly as a Mahalanobis² statistic so the thin
+mass channel (std ≈ 5×10⁻³) is properly weighted. The actuator residual is
+`u_cmd − q_c_meas`.
+
+**FAR is ~3× cleaner than MSPC.** Held-out seed-9 FAR: **process 0.67 %,
+actuator 0.58 %** — both individually inside the 1 % budget; their union is
+1.25 %. Because the one-step residual is *local*, a slowly-varying benign
+confounder contributes almost nothing per step — the physical grounding buys
+confounder-insensitivity that the learned covariance lacks.
+
+## 15. The benchmark, and the metric caveat that governs how to read it
+
+Held-out FAR per method (seed 9): T² 3.16 %, SPE 1.50 %, process 0.67 %,
+actuator 0.58 %, union-all 4.75 %. Persistence N = 11 (MSPC family), 2
+(residual family). `results_sha256 = 2a87d0e5…`.
+
+**Per-run detection rate is false-alarm-contaminated, and the benchmark proves
+it.** A per-sample FAR of 0.58 % becomes a **99.9 % per-run** false-alarm
+probability over a ~1200-sample run. The starkest proof: the actuator residual
+"detects" F5 (analyser freeze) **10/10** — but F5 freezes only the C_A sensor,
+and the actuator channel (`u_cmd`, `q_c_meas`) is **bit-identical to the
+same-seed nominal run**, so that entire "detection" is false alarms. A detector
+can only *legitimately* catch a fault it is mechanistically coupled to. This
+caveat is the central methodological result of Week 3 and directly constrains
+the later LLM ablation: raw detection rate at these FAR levels is not a clean
+metric; the trustworthy signals are (i) detection on **fast faults** whose
+pre-trip window is too short for false alarms to accumulate, and (ii)
+**latency** (a real signal fires fast; a false-alarm-dominated condition's
+median latency sits near half the window).
+
+**Detection rate (pre-trip), read with FAR alongside:**
+
+| condition | T² (FAR 3.2%) | SPE (1.5%) | process res (0.7%) | actuator res (0.6%) | beats trip |
+|-----------|:---:|:---:|:---:|:---:|:---:|
+| f1_drift_mild | 10/10 | 10/10 | 10/10 | 10/10 | N/A |
+| f1_drift_severe | 10/10 | 9/10 | 10/10 | 2/10 | T²,proc 10/10 |
+| f2_fouling_mild | 3/10 | 10/10 | 10/10 | 4/10 | N/A |
+| f2_fouling_severe | 3/10 | 8/10 | **10/10** | 0/10 | proc 10/10 |
+| f3_stiction_mild | 2/10 | 1/10 | 7/10 | 9/10 | N/A |
+| f3_stiction_severe | 9/10 | 9/10 | 9/10 | 6/10 | SPE 3/3 |
+| f4_supply_mild | 2/10 | 1/10 | 6/10 | 5/10 | N/A |
+| **f4_supply_severe** | **0/10** | **0/10** | 5/10 | **10/10 @0.4min** | act 10/10 |
+| f5_freeze_early | 0/10 | 2/10 | **6/10** | 10/10* | N/A |
+| f5_freeze_late | 0/10 | 1/10 | 3/10 | 8/10* | N/A |
+
+\* actuator-residual F5 "detections" are spurious false alarms (see caveat).
+
+**The two trustworthy reads:**
+
+- **F4 severe — the clean complementarity win.** MSPC catches it **0/10**: the
+  plant trips ~3-12 min after onset, before the 1.1-min MSPC persistence gate
+  can fire. The residual family catches it **10/10 at 0.4 min median latency**
+  (actuator) — short persistence (0.2 min) and a legitimate command-vs-flow
+  divergence, on a window too short for false alarms. Here the safety interlock
+  out-runs the classical monitor, and only the residual warns in time.
+- **F5 — the mass-balance win, honestly modest.** The **process (mass) residual
+  catches F5 6/10** (early) where MSPC is blind (T² 0/10, SPE 1-2/10) — a
+  legitimate catch, because a frozen C_A is inconsistent with the composition
+  dynamics implied by the moving T. It is modest and confounder-triggered
+  (median latency ~24 min), reflecting that at steady state a frozen sensor is
+  genuinely hard to see. The headline figure (`docs/figures/
+  headline_f5_complementarity.png`) shows MSPC spiking but never sustaining,
+  while the mass residual sustains a detection.
+
+## 16. Pre-registered predictions — confirmed / refuted
+
+- **MSPC misses F5** — CONFIRMED (0/10; 1-2/10 at FAR level).
+- **MSPC catches F4 severe (T²+SPE)** — **REFUTED**. It misses 0/10: the fault
+  trips before the classical persistence gate. The monitoring layer loses the
+  race to the safety layer on fast faults (DEVIATIONS D9).
+- **SPE catches F2 (broken correlation)** — CONFIRMED (severe 8/10).
+- **Process/energy residual catches F2** — CONFIRMED (10/10, both severities).
+- **Mass residual catches F5** — CONFIRMED but modest (6/10 legit vs MSPC 0/10).
+- **Actuator residual catches F4/F3 as a class** — CONFIRMED for F4 severe
+  (10/10 @ 0.4 min, the clean win) and F3 (mild 9/10).
+- **Process residual weak on F1** — **NOT CLEANLY CONFIRMED**: it fires 10/10,
+  but at FAR levels where per-run false-alarm accumulation makes a clean
+  attribution impossible (DEVIATIONS D10). F1 remains the interlock's job.
+- **Complementarity (neither family dominates; combining is worth studying)** —
+  SUPPORTED. MSPC's SPE and the residuals carry different faults; T² is
+  confounder-limited; residuals win the fast fault and the observability fault;
+  no single method is best everywhere. This is the empirical justification, on
+  real data, for the eventual LLM-with-residuals ablation — with the loud
+  caveat that that ablation must control for the per-run FAR contamination
+  documented in §15.

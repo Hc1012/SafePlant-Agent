@@ -9,10 +9,11 @@ counterfactual simulator rollout before execution, with a hard safety
 interlock underneath — and an ablation answering one question: do physics
 residuals actually improve LLM fault diagnosis over raw sensor windows?
 
-**Status: Week 2 complete** — fault library (F1–F5), calibrated benign
-confounders, and a 110-run ground-truthed dataset with a fixed train/eval
-seed split. Still no LLM, no dashboard, by design (see `docs/WEEK1_SPEC.md`
-and `docs/WEEK2_SPEC.md` for the plans and guardrails).
+**Status: Week 3 complete** — the detection layer: a classical multivariate-SPC
+baseline (PCA + T² + SPE) and physics-residual monitors, scored into a
+method × fault detection benchmark on the train split. Still no LLM, no
+dashboard, by design (see `docs/WEEK1_SPEC.md`, `docs/WEEK2_SPEC.md`,
+`docs/WEEK3_SPEC.md`).
 
 ![Headline: sensor drift defeats the screen, not the interlock](docs/figures/headline_sensor_drift.png)
 
@@ -35,6 +36,8 @@ python scripts/make_figures.py            # week-1 headline runs + figure
 python scripts/calibrate_confounders.py   # benign-disturbance survivability sweep
 python scripts/make_week2_figures.py      # sensor-drift headline + fault fingerprints
 python scripts/generate_dataset.py --split train   # 110-run labelled dataset
+python scripts/run_detection.py                   # detection benchmark (Part A+B+C)
+python scripts/make_week3_figure.py               # F5 complementarity headline
 python scripts/run_scenario.py configs/scenarios/faults/f1_drift_severe.yaml
 ```
 
@@ -102,6 +105,32 @@ The dataset is 110 runs (11 conditions × 10 seeds), every mild fault a clean
 3/10. The **train/eval seed split (0–9 / 100–109) is fixed before any
 detector exists** — no detector, in any week, is tuned on eval seeds.
 
+## What week 3 found
+
+The detection layer, classical baseline first. A static PCA / T² / SPE monitor
+is fit on nominal data; physics residuals (one-step model prediction + a
+command-vs-flow actuator residual) are built alongside. Both are calibrated
+under a locked split (fit 0–6, calibrate 7–8, report false-alarm rate on seed
+9), scored pre-trip, eval sealed.
+
+Three honest findings. **(1)** The classical baseline can't hold its 1 %
+false-alarm budget on held-out nominal — it comes in at 4.0 %, driven by T²,
+because benign confounders shift the operating point along normal correlation
+directions and look like faults. Physics residuals are ~3× cleaner (1.25 %)
+because a one-step model residual is local and confounder-insensitive.
+**(2)** Per-run detection rate is itself false-alarm-contaminated at these
+levels (a 0.6 % per-sample rate is ~99.9 % per *run* over 1200 samples); the
+benchmark proves it — the actuator residual "detects" the analyser-freeze fault
+10/10 despite being mechanically blind to it. **(3)** The trustworthy,
+uncontaminated comparison is the fast fault: on severe coolant loss the plant
+trips before the classical monitor's persistence gate can fire (MSPC 0/10),
+while the residual warns at 0.4 min (10/10) — and the physics mass-balance
+residual catches the observability fault (analyser freeze) that MSPC is blind
+to. Neither family dominates: that measured complementarity is the empirical
+case for the eventual LLM-with-residuals ablation. Numbers, the full table, and
+the confirmed/refuted predictions: `docs/DESIGN.md` §§13–16; refutations and
+the metric caveat in `docs/DEVIATIONS.md` (D9–D11).
+
 ## Repository map
 
 ```
@@ -112,19 +141,21 @@ safeplant/control/  PI + cascade with anti-windup, ramping, filtering
 safeplant/safety/   envelope checker (pure), independent latching interlock
 safeplant/run/      scenario runner: parquet log + provenance manifest
 safeplant/faults/   three-hook fault interface + F1–F5 library + registry
+safeplant/detect/   MSPC baseline (PCA/T²/SPE) + physics residuals + benchmark
 safeplant/sim/      sensors, integrator (fault-aware), confounder scheduler
 scripts/            day-1 gate, figures, margin + confounder calibration,
-                    dataset generator, CLI
+                    dataset generator, detection benchmark, CLI
 configs/scenarios/faults/   the 11-condition fault matrix (+ nominal)
 configs/confounders.yaml     calibrated benign-disturbance bounds (locked)
-tests/              27 tests (14 week-1 + 13 week-2)
-docs/               WEEK1_SPEC.md, WEEK2_SPEC.md, DESIGN.md, DEVIATIONS.md, figures
+tests/              46 tests (14 week-1 + 13 week-2 + 19 week-3)
+docs/               WEEK1_SPEC.md, WEEK2_SPEC.md, WEEK3_SPEC.md, DESIGN.md, DEVIATIONS.md, figures
 ```
 
 ## Non-goals (this week) and limitations
 
-No LLM and no UI yet — the fault dataset is the week-2 deliverable, and
-classical detection baselines (PCA / T² / SPE) open week 3 *before* any
-residual or LLM work. No pressure/relief modelling — temperature is the safety
-proxy. Valve duty under sensor noise is high and documented rather than
-filtered away. Known model limitations are listed in `docs/DESIGN.md` §6.
+No LLM and no UI yet — week 3 delivers the detection layer (classical baseline
++ physics residuals + benchmark); fault *classification*, the analytical-
+redundancy residual that would close the F1 gap, and dynamic PCA are all named
+and deferred. No pressure/relief modelling — temperature is the safety proxy.
+The eval split (seeds 100–109) stays sealed until a declared final evaluation.
+Known model limitations are in `docs/DESIGN.md` §6.

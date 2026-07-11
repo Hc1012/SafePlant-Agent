@@ -165,3 +165,38 @@ and in every case the mild variant is confirmed non-trip (decision c).
   limit). Lowered to frac = 0.75: 0/10 trips, but now the applied flow clips
   at the availability ceiling ~6.6 % of the post-onset window — a visible,
   labelable signature that is still comfortably non-trip.
+
+## D9 — Predicted MSPC catch of F4 severe REFUTED (fast fault trips first)
+
+The Part A prediction was that F4 severe would be caught by T² + SPE (large
+excursion + command–flow divergence). Measured: MSPC catches it **0/10**. The
+fault trips ~3-12 min after onset, before the classical persistence gate
+(N=11 = 1.1 min) can fire — the safety interlock out-runs the monitoring layer.
+Only the residual family, with a 0.2-min gate and a legitimate command-vs-flow
+signal, warns in time (actuator residual 10/10 at 0.4 min). Registered as a
+refuted prediction and, more usefully, as the Week-3 clean complementarity
+result: on fast faults the classical baseline is structurally too slow.
+
+## D10 — Predicted "process residual weak on F1" NOT CLEANLY CONFIRMED
+
+The prediction was that the one-step process residual would be weak on slow
+sensor drift (the ramp bias nearly cancels in one-step differencing). Measured:
+the process residual fires 10/10 on both F1 severities — but at held-out FAR
+0.67 %, which over a ~1200-sample run is a ~99.9 % per-run false-alarm
+probability, a clean signal-vs-false-alarm attribution is impossible. The
+prediction is neither confirmed nor refuted; F1 remains the documented Week-3
+detection gap owned by the interlock's rate trip (decision d).
+
+## D11 — Methodological: per-run detection rate is FAR-contaminated
+
+Not a departure from plan but a finding that must be on record because it
+governs how every Week-3 number is read and constrains the later LLM ablation.
+A per-sample FAR of ~0.6 % becomes a ~99.9 % per-RUN false-alarm probability
+over 1200 samples, so "fraction of runs with ≥1 pre-trip alarm" is dominated by
+false-alarm accumulation for any long-window condition. The proof is intrinsic
+to the dataset: the actuator residual "detects" F5 10/10, yet F5's actuator
+channel is bit-identical to the same-seed nominal run — the detections are
+entirely spurious. Trustworthy signals are therefore fast-fault detection
+(short pre-trip window) and latency, not raw long-window detection rate. Any
+downstream detector comparison (including the LLM ablation) must control for
+this.
