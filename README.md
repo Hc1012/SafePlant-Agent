@@ -9,29 +9,33 @@ counterfactual simulator rollout before execution, with a hard safety
 interlock underneath — and an ablation answering one question: do physics
 residuals actually improve LLM fault diagnosis over raw sensor windows?
 
-**Status: Week 1 complete** — plant, control, and safety foundation.
-No LLM, no dashboard, by design (see `docs/WEEK1_SPEC.md` for the plan and
-guardrails).
+**Status: Week 2 complete** — fault library (F1–F5), calibrated benign
+confounders, and a 110-run ground-truthed dataset with a fixed train/eval
+seed split. Still no LLM, no dashboard, by design (see `docs/WEEK1_SPEC.md`
+and `docs/WEEK2_SPEC.md` for the plans and guardrails).
 
-![Headline: coolant loss with vs without interlock](docs/figures/headline_coolant_loss.png)
+![Headline: sensor drift defeats the screen, not the interlock](docs/figures/headline_sensor_drift.png)
 
-Identical coolant-supply loss at t = 30 min. With the independent interlock,
-the rate-of-rise trip fires 30 seconds after onset and the plant reaches cold
-shutdown (290 K). Without it, the plant settles permanently on the ignited
-branch at 386 K — a sustained safety-envelope violation. Both cases peak far
-above the 380 K trip limit: the trip guarantees **termination**, not peak
-clipping. That distinction, quantified, is the week's main safety finding —
-see `docs/DESIGN.md`.
+**Week-2 headline (F1 severe sensor drift).** A −0.3 K/min bias makes the
+reactor thermocouple read low. The controller trusts the screen and
+under-cools; true temperature climbs while the DCS shows calm — at the trip
+the measurement reads **357 K, below even the 365 K alarm**. The interlock,
+which reads *true* state and never sees the faulty sensor, trips on
+rate-of-rise anyway. This is the week-1 interlock-independence design paying
+off, now demonstrated end-to-end. The week-1 coolant-loss headline is
+unchanged and still reproduced bit-for-bit (now via the F4 fault class).
 
 ## Quickstart
 
 ```bash
 pip install -e .          # or: pip install numpy scipy pandas pyyaml matplotlib pyarrow
-pytest                    # 14 tests, ~12 s
-python scripts/day1_verification.py   # steady state, eigenvalues, S-curve (the gate)
-python scripts/make_figures.py        # reproduce the two headline runs + figure
-python scripts/margin_study.py        # trip-recovery margin grid
-python scripts/run_scenario.py configs/scenarios/nominal.yaml
+pytest                    # 27 tests, ~18 s
+python scripts/day1_verification.py       # steady state, eigenvalues, S-curve (the gate)
+python scripts/make_figures.py            # week-1 headline runs + figure
+python scripts/calibrate_confounders.py   # benign-disturbance survivability sweep
+python scripts/make_week2_figures.py      # sensor-drift headline + fault fingerprints
+python scripts/generate_dataset.py --split train   # 110-run labelled dataset
+python scripts/run_scenario.py configs/scenarios/faults/f1_drift_severe.yaml
 ```
 
 Every run writes `trajectory.parquet`, a provenance `manifest.json` (config
@@ -70,6 +74,34 @@ departure from the original spec — including the formal proof that the
 specified single-loop PI cannot work — is registered with evidence in
 `docs/DEVIATIONS.md`.
 
+## What week 2 found
+
+Five fault classes, each entering the loop through one of three hooks (sensor
+`transform_measurement`, plant `on_step`, actuator `transform_actuation`),
+with the interlock called on true state in between so it can never be blinded
+by a faulty sensor. Ground truth is recorded at injection — a manifest fault
+block plus per-step `fault_active`/`fault_value` columns — never inferred from
+the trajectory.
+
+Confounder calibration was the week's sharpest correction. The roadmap's
+±10 % feed-composition confounder trips the plant 10/10 (the week-1
+dynamic-margin finding predicted it); even +5 % trips 1/10, and the +5 K
+feed-temperature confounder trips 2/10 — contradicting a week-1 single-seed
+pass that happened to survive. Both positive bounds were cut to the measured
+trip-free limit (+4 % and +4 K). Other measured findings: F2 fouling exhausts
+control authority at f ≈ 0.88–0.91 (dynamic, slightly earlier than the static
+prediction), and its rate trip out-runs the saturation alarm meant to warn of
+it; F3 stiction is invisible in temperature until a cliff at J≈40 locks the
+valve, after which the outcome is a stochastic quench-vs-runaway split (3/10
+seeds trip). Full numbers, the fault matrix, and the calibration table:
+`docs/DESIGN.md` §§8–12. Every bound reduction and interface change is
+registered in `docs/DEVIATIONS.md` (D5–D7).
+
+The dataset is 110 runs (11 conditions × 10 seeds), every mild fault a clean
+0/10 negative, the runaway severe faults 10/10, and F3 severe a deliberate
+3/10. The **train/eval seed split (0–9 / 100–109) is fixed before any
+detector exists** — no detector, in any week, is tuned on eval seeds.
+
 ## Repository map
 
 ```
@@ -79,15 +111,20 @@ safeplant/sim/      sensors (seeded noise), closed-loop integrator
 safeplant/control/  PI + cascade with anti-windup, ramping, filtering
 safeplant/safety/   envelope checker (pure), independent latching interlock
 safeplant/run/      scenario runner: parquet log + provenance manifest
-scripts/            day-1 gate, headline figures, margin study, CLI
-safeplant/faults/   fault interface stub (implementations: week 2)
-tests/              14 tests covering the six week-1 spec areas
-docs/               WEEK1_SPEC.md, DESIGN.md, DEVIATIONS.md, figures
+safeplant/faults/   three-hook fault interface + F1–F5 library + registry
+safeplant/sim/      sensors, integrator (fault-aware), confounder scheduler
+scripts/            day-1 gate, figures, margin + confounder calibration,
+                    dataset generator, CLI
+configs/scenarios/faults/   the 11-condition fault matrix (+ nominal)
+configs/confounders.yaml     calibrated benign-disturbance bounds (locked)
+tests/              27 tests (14 week-1 + 13 week-2)
+docs/               WEEK1_SPEC.md, WEEK2_SPEC.md, DESIGN.md, DEVIATIONS.md, figures
 ```
 
 ## Non-goals (this week) and limitations
 
-No LLM, no UI, no fault library yet (week 2), no pressure/relief modelling —
-temperature is the safety proxy. Valve duty under sensor noise is high and
-documented rather than filtered away. Known model limitations are listed in
-`docs/DESIGN.md` §6.
+No LLM and no UI yet — the fault dataset is the week-2 deliverable, and
+classical detection baselines (PCA / T² / SPE) open week 3 *before* any
+residual or LLM work. No pressure/relief modelling — temperature is the safety
+proxy. Valve duty under sensor noise is high and documented rather than
+filtered away. Known model limitations are listed in `docs/DESIGN.md` §6.

@@ -1,0 +1,10 @@
+t_end: 120.0
+controller_enabled: true
+interlock_enabled: true
+seed: 7
+confounders:
+  schedule_seed: 1007
+fault:
+  class: AnalyserFreeze
+  onset: 90.0
+  severity: late

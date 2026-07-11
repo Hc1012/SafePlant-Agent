@@ -20,6 +20,8 @@ import pandas as pd
 import yaml
 
 from ..control.pi import CascadeController, PIController
+from ..faults.registry import build_fault
+from ..sim.confounders import generate_schedule
 from ..models.cstr import PlantParams
 from ..safety.envelope import EnvelopeLimits, check_trajectory
 from ..safety.interlock import Interlock
@@ -90,9 +92,24 @@ def run_scenario(scenario_path: str | Path, out_root: Path | None = None) -> dic
                                 full_cfg["design_point"]["T"],
                                 full_cfg["design_point"]["T_j"]]), dtype=float)
 
+    fault = build_fault(sc["fault"]) if sc.get("fault") else None
+
+    events = list(sc.get("events", []))
+    confounder_events: list[dict] = []
+    if sc.get("confounders"):
+        ccfg = dict(sc["confounders"])
+        if "bounds_config" in ccfg or not {"T_f_bounds", "C_Af_frac_bounds"} <= ccfg.keys():
+            bounds = yaml.safe_load(
+                (ROOT / ccfg.get("bounds_config", "configs/confounders.yaml")
+                 ).read_text())
+            ccfg = {**bounds, **ccfg}
+        confounder_events = generate_schedule(
+            ccfg, float(sc["t_end"]), {"T_f": p.T_f, "C_Af": p.C_Af})
+        events = sorted(events + confounder_events, key=lambda e: e["t"])
+
     res = simulate(p, sim_cfg, sensor_cfg, controller, interlock,
                    t_end=float(sc["t_end"]), x0=x0,
-                   events=sc.get("events", []), seed=seed)
+                   events=events, seed=seed, fault=fault)
 
     report = check_trajectory(res.t, res.x[:, 1], res.x[:, 0], res.x[:, 2],
                               res.dTdt, res.u_cmd, p.q_c_max, lim)  # authority alarm watches the COMMAND
@@ -110,6 +127,10 @@ def run_scenario(scenario_path: str | Path, out_root: Path | None = None) -> dic
         "T_j_meas": res.meas["T_j"], "q_c_meas": res.meas["q_c"],
         "u_cmd": res.u_cmd, "q_c_applied": res.q_c_applied,
         "feed_factor": res.feed_factor, "tripped": res.tripped,
+        "fault_active": (res.fault_active if res.fault_active is not None
+                         else np.zeros(len(res.t), dtype=bool)),
+        "fault_value": (res.fault_value if res.fault_value is not None
+                        else np.full(len(res.t), np.nan)),
     })
 
     run_id = f"{scenario_path.stem}-{uuid.uuid4().hex[:8]}"
@@ -128,6 +149,17 @@ def run_scenario(scenario_path: str | Path, out_root: Path | None = None) -> dic
         "plant_config_sha256": _sha256(plant_cfg_path),
         "envelope_config_sha256": _sha256(env_cfg_path),
         "seed": seed,
+        "fault": (None if fault is None else {
+            "fault_id": fault.fault_id,
+            "class": type(fault).__name__,
+            "onset_time": fault.onset,
+            "parameters": dict(fault.params),
+            "severity": fault.severity,
+        }),
+        "confounders": (None if not sc.get("confounders") else {
+            "schedule_seed": int(sc["confounders"]["schedule_seed"]),
+            "events": confounder_events,
+        }),
         "git_sha": _git_sha(),
         "git_dirty": _git_dirty(),
         "trajectory_sha256": _sha256(parquet_path),    # the actual file bytes

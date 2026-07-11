@@ -85,3 +85,55 @@ masked.
 present per the spec skeleton. Scripts under `scripts/` remain the canonical
 reproduction path; notebooks are exploration entry points
 (`notebooks/README.md`).
+
+---
+
+## D5 — Fault interface: single `apply()` → three no-op hooks (approved)
+
+The week-1 stub exposed one `apply()` method. A sensor bias, a heat-transfer
+degradation, and a valve defect enter the control loop at three different
+points, and a single method forces a fault to know about all of them. The
+interface was revised to three hooks — `on_step`, `transform_measurement`,
+`transform_actuation` — each fault overriding exactly one, with the per-step
+call order fixed in `faults/base.py` and asserted by tests (DESIGN §8).
+
+This was approved before implementation. It *strengthens* the week-1 safety
+posture rather than relaxing it: the interlock is called on true state
+between the measurement and actuation hooks, so it provably cannot be blinded
+by a sensor fault, and the trip valve bypasses `transform_actuation`, so it
+cannot be defeated by a stuck control valve. The one intentional coupling
+(F4 acting on physical availability) is documented as such.
+
+## D6 — Confounder bounds reduced from the roadmap (calibration-gated)
+
+The roadmap specified ±10 % C_Af and ±5 K T_f benign confounders. Decision
+(b) made these calibration-gated: keep the roadmap value only if the full
+seed set stays trip-free, otherwise reduce to the measured safe limit and
+document it. Calibration (`scripts/calibrate_confounders.py`, 10 seeds,
+sustained worst-case) forced **both positive bounds down**:
+
+- **C_Af +10 % → +4 %.** +10 % trips 10/10 (the week-1 dynamic-margin finding
+  predicted this exactly). +5 % still trips 1/10 — not benign. +4 % is
+  trip-free. Negative direction (−10 %) is benign and kept.
+- **T_f +5 K → +4 K.** +5 K trips 2/10. Note this contradicts the week-1
+  single-seed acceptance run (seed 7, which survived): the multi-seed rule
+  caught a false pass. +4 K is trip-free. Negative direction (−5 K) is
+  benign and kept.
+
+Locked in `configs/confounders.yaml`; the full 120-min schedule is benign
+0/10. Bounds may not be widened without re-running calibration.
+
+## D7 — F5 has no severity axis; severe F3 trips are stochastic
+
+Two labelling notes recorded for honesty about what the ground truth means:
+
+- **F5 (analyser freeze)** has no mild/severe distinction under a hold-last
+  model — freezing is freezing, and since the controller never reads C_A the
+  loop is unaffected regardless of onset time. The two F5 conditions
+  (`early`/`late`) differ only in onset (60 vs 90 min) and are labelled via
+  the severity slot for dataset balance, not because one is worse.
+- **F3 severe (J=40)** trips only 3/10 seeds. The locked-open valve leads to
+  a quench-vs-runaway bifurcation that depends on the noise realisation at
+  lockup (DESIGN §10). This is a real physical outcome, not a mis-set
+  parameter: F3 severe is deliberately the one severe condition whose trip
+  label is seed-dependent, and both outcomes are correct ground truth.

@@ -1,8 +1,11 @@
-# Headline run A: partial coolant supply loss (utility drops to 20% of max)
-# at t=30 min, protection ENABLED.
 t_end: 120.0
 controller_enabled: true
 interlock_enabled: true
 seed: 20260710
-events:
-  - {t: 30.0, param: q_c_avail_max, value: 40.0}
+fault:
+  class: CoolantSupplyLoss
+  onset: 30.0
+  severity: severe
+  params:
+    frac: 0.2
+    tau: 0.0

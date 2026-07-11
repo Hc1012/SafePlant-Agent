@@ -183,3 +183,162 @@ supply-upset (controller, 5); envelope checker on synthetic trajectories;
 interlock recovery to cold shutdown; unprotected-case violation detection;
 determinism (same seed → identical parquet SHA-256, different seed →
 different).
+
+---
+
+# Week 2 — fault library, confounders, and the ground-truthed dataset
+
+Week 2 turns the validated plant into a labelled fault dataset. The design
+rule throughout: **the ground truth is recorded at injection time** (manifest
+`fault` block plus per-step `fault_active`/`fault_value` parquet columns),
+never reconstructed from the trajectory a detector will later see. Every
+parameter below was fixed by a measured sweep, not by assertion; where a
+measurement contradicted a week-1 prediction, the prediction lost.
+
+## 8. The three-hook fault interface
+
+One `apply()` cannot cleanly express a sensor lie, a plant degradation, and
+an actuator defect — they enter the loop at different points. The interface
+is three no-op hooks, each concrete fault overriding exactly one:
+
+- `on_step(t, env)` — plant/utility faults mutate the environment (F2 UA, F4 availability)
+- `transform_measurement(t, name, value)` — sensor faults corrupt a reading *after* the noise draw (F1, F5)
+- `transform_actuation(t, u_cmd)` — actuator faults distort command→applied (F3)
+
+The per-step call order is fixed and tested (`faults/base.py` is the
+contract):
+
+```
+events → fault.on_step → true-rate → sensors → fault.transform_measurement
+→ controller → interlock (TRUE state, no hooks) → fault.transform_actuation
+(skipped when tripped) → availability clamp → integrate
+```
+
+Two independence properties fall out of this order and are asserted directly.
+The **interlock never sees a fault hook** — it reads true state, so a lying
+sensor cannot blind it (SIS independence). And the **trip valve is a separate
+path**: `transform_actuation` is skipped once tripped, so a stuck control
+valve cannot defeat the safety action. The sole designed exception is F4,
+which acts on physical `q_c_avail_max` — a utility constraint that binds
+everyone, interlock included. That is the entire point of F4.
+
+## 9. Confounder calibration (the headline correction of the week)
+
+Benign disturbances (feed-temperature and feed-composition wander) must
+excite the plant *without* tripping it, or "no trip" is not a clean negative
+label. The week-1 dynamic-margin finding (usable margin ≈ ⅓ of static)
+predicted the roadmap's ±10 % C_Af confounder would run the plant away. It
+does. Calibration (`scripts/calibrate_confounders.py`, sustained 20-min
+worst-case step, 10 seeds, zero-trip rule):
+
+| candidate        | static margin | trips (of 10) | verdict            |
+|------------------|---------------|---------------|--------------------|
+| C_Af **+10 %**   | ~3 %          | **10/10**     | runaway (predicted)|
+| C_Af **+5 %**    | ~7.4 %        | **1/10**      | not benign         |
+| C_Af **+4 %**    | —             | 0/10          | **locked** (+bound)|
+| C_Af −10 %       | (cooling)     | 0/10          | benign             |
+| T_f **+5 K**     | ~7.6 %        | **2/10**      | not benign         |
+| T_f **+4 K**     | —             | 0/10          | **locked** (+bound)|
+| T_f −5 K         | (cooling)     | 0/10          | benign             |
+
+Two corrections to prior belief are worth stating plainly. First, **T_f +5 K
+was not benign** across seeds (2/10 trips) — the week-1 single-seed
+acceptance run at seed 7 happened to be one of the survivors, which is
+exactly the false confidence a multi-seed rule exists to catch. Second, the
++5 % C_Af case at 1/10 is the genuinely instructive one: it shows the cliff
+is *stochastic near the edge*, so the benign bound has to sit below the
+first sign of any trip, not at the median-survivable value. Locked bounds
+(`configs/confounders.yaml`): **T_f [−5, +4] K, C_Af [−10 %, +4 %]**. The
+full 120-min serialized schedule (Poisson arrivals, one confounder at a time)
+is benign 0/10, 2–4 confounders per run, peak deviation ≤ 3 K.
+
+## 10. The fault matrix (measured, not assumed)
+
+Onset 60 min (F5 late: 90), 120-min runs, confounders active. Mild variants
+are required non-trip; severe variants may trip and that trip is valid ground
+truth. Dataset-wide outcomes are the 10-seed train counts, not single runs.
+
+| id | class          | mild param        | severe param      | mild trips | severe trips | signature |
+|----|----------------|-------------------|-------------------|------------|--------------|-----------|
+| F1 | TSensorDrift   | +0.2 K/min        | −0.3 K/min        | 0/10       | **10/10**    | measurement diverges from true |
+| F2 | UAFouling      | f_min 0.95        | f_min 0.70, τ 30  | 0/10       | **10/10**    | coolant duty climbs, T holds   |
+| F3 | ValveStiction  | J = 20            | J = 40            | 0/10       | **3/10**     | valve moves collapse           |
+| F4 | CoolantSupplyLoss | frac 0.75      | frac 0.20         | 0/10       | **10/10**    | duty clips at availability      |
+| F5 | AnalyserFreeze | onset 60 (early)  | onset 90 (late)   | 0/10       | 0/10         | C_A variance → 0                |
+
+Measured findings behind the numbers:
+
+- **F2 authority exhaustion — dynamic beats static.** The static
+  heat-balance predicted the loop loses authority near f\* ≈ 0.88. The
+  measured dynamic trip fires at f ≈ 0.88–0.91 (i.e. slightly *earlier* in
+  degradation than the static estimate, because the transient overshoots the
+  steady deficit). The static number was a good pre-registration; the
+  dynamic number is the truth that goes in the label.
+- **F2 alarm-chain ordering — the alarm is too slow.** For severe fouling
+  the rate trip (≈72.3 min) fires *before* the 2-minute-persistence coolant
+  saturation alarm (≈73.8 min). The alarm meant to pre-warn a slow fault is
+  out-run by the fault. This is a real, reportable finding about the alarm
+  design, and the test was rewritten to assert the measured order rather than
+  the assumed one.
+- **F3 stiction cliff — invisible, then catastrophic.** In temperature, J=20
+  is nearly undetectable: T std ×1.08, and the fault shows up *only* in the
+  actuation channel (valve moves 9.6→7.1 per min) because noise-driven
+  commands still blow through the deadband. Between J=35 and J=40 there is a
+  cliff: J=40 locks the valve (0.1 moves/min, T std ×10), and the locked-open
+  outcome is **stochastic — 3/10 seeds run away and trip, the rest quench to
+  the cold branch**. That quench-vs-runaway asymmetry is why F3 severe is the
+  one severe fault that does not trip every seed, and it is a feature of the
+  label, not a defect.
+- **F1 headline.** Severe negative drift makes the screen read low; the
+  controller under-cools; true T climbs while the DCS shows calm. At the
+  seed-7 trip (t≈73.7 with confounders) the **measured T reads 357.1 K —
+  below even the 365 K alarm** — while the true-state interlock trips on rate.
+  Across seeds the true peak ranges up to ≈418 K; every seed trips. This is
+  the payoff of the week-1 interlock-independence decision, now demonstrated.
+- **F5.** Pure observability fault: the controller never reads C_A, so the
+  closed loop — and the entire true-state trajectory — is *bit-identical* to
+  the same-seed nominal run (the freeze replaces the value after the noise
+  draw, keeping the RNG stream aligned). It has no severity axis under
+  hold-last; early/late onset is kept only for dataset balance.
+
+## 11. The dataset
+
+`scripts/generate_dataset.py --split train` produces the 110-run train set
+(11 conditions × seeds 0–9). The **seed split is fixed now, before any
+detector exists**: train 0–9, eval 100–109. No detector, in any week, is
+tuned on eval seeds — the harness enforces this by construction. Each run's
+scenario seed sets both the sensor RNG (seed *s*) and the confounder schedule
+(`schedule_seed = 1000 + s`), so the same seed reproduces the same world.
+
+The index (`out/dataset/train/index.parquet`) carries per-run ground truth
+(fault id/class/severity/onset), outcome (trip fired/time/cause, dense peak,
+final T), and the trajectory SHA-256. The dataset manifest records an
+order-independent `dataset_sha256` over the sorted per-run hashes:
+
+```
+train dataset_sha256 = c3a05a9fc8d9edb56d10f79f87e7b261a602b824ddbd336bc09a86bab809b91e
+```
+
+Train outcome: **33/110 trips**, all in the three genuinely-runaway severe
+conditions (F1/F2/F4 severe, 10 each) plus the 3 stochastic F3-severe
+runaways. Every mild condition and both F5 conditions are 0/10 — clean
+negatives.
+
+## 12. Test inventory (Week 2: +13 tests, 27 total, all green)
+
+Wiring (3): fault manifest block round-trips and `fault_active` latches at
+the onset step; nominal runs carry null fault, all-False active, NaN value;
+determinism holds with a fault present (F3, same seed → identical parquet
+SHA). Behaviour (6): F1 interlock independence (trips on true state with
+measured T below the 365 K alarm, true−measured gap > 3 K) and sensor-only
+prefix (true state exactly matches nominal up to onset); F2 masking
+(non-trip, T within 1 K, duty shift > 15 L/min) and authority exhaustion
+(severe trips with f ∈ (0.85, 0.95)); F3 staircase property (every valve move
+exceeds the deadband, move-rate < 0.85× nominal) and severe lockup (T std
+> 3× nominal); F4 regression equivalence (fault-class F4 reproduces the
+week-1 event-based headline bit-for-bit on shared columns); F5 exactness
+(true state bit-identical to nominal, frozen C_A single-valued, true−frozen
+divergence > 0.02). Confounders (3): locked bounds equal the calibrated
+values; schedule determinism and in-bounds; confounded nominal benign.
+Dataset (1): micro-dataset index integrity (rows = runs on disk, hashes and
+ground truth match manifests, dataset SHA well-formed).

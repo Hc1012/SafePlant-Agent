@@ -1,0 +1,16 @@
+# Benign-disturbance bounds — LOCKED by scripts/calibrate_confounders.py
+# (out/confounder_calibration.json, 10 calibration seeds, zero-trip rule).
+#
+# BOTH positive bounds are reduced from the roadmap (T_f +/-5 K, C_Af +/-10%):
+#   C_Af +10%: trips 10/10 (predicted by week-1 dynamic-margin finding)
+#   C_Af  +5%: trips  1/10          -> positive bound locked at +4% (0/10)
+#   T_f   +5 K: trips 2/10 (7.6% static margin — the week-1 single-seed
+#               acceptance pass at seed 7 was marginal across seeds)
+#                                   -> positive bound locked at +4 K (0/10)
+# Negative directions are easy (less heat): roadmap values kept.
+# See docs/DEVIATIONS.md D6. Do not widen without re-running calibration.
+T_f_bounds: [-5.0, 4.0]        # K, additive on 350
+C_Af_frac_bounds: [-0.10, 0.04]  # fractional on 1.0 mol/L
+mean_interval: 25.0            # min, Poisson arrivals
+hold: [10.0, 20.0]             # min, uniform
+t_start: 5.0
