@@ -1,6 +1,14 @@
-"""Week-3 headline: F5 analyser freeze — MSPC quiet, the physics mass-balance
-residual fires. The visual statement of complementarity (with an honest caption
-about how modest/intermittent the F5 signal is).
+"""Week-3 headline: the PAIRED fault-only result.
+
+For each severe fault (plus the observability fault F5), the fraction of seeds
+where a detector alarms on the fault run while its MATCHED same-seed nominal run
+(identical confounders + noise) stays silent over the identical horizon. This
+controls for the benign-confounder false alarms that inflate raw detection rate.
+
+Story in one figure: F4 severe is the clean residual win (actuator 10/10, MSPC
+0/10 — trips before its gate); F2 severe is caught by SPE and the energy
+residual; F1 severe by T2 and the process residual; and F5 is caught cleanly by
+essentially nobody (the honest hard case). No single family dominates.
 
     python scripts/make_week3_figure.py
 """
@@ -14,72 +22,57 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from safeplant.models.cstr import PlantParams
-from safeplant.detect.baseline import fit_baseline
-from safeplant.detect.residual_detector import ResidualMonitors
-from safeplant.detect.observation import load_observation
-from safeplant.detect.dataset_access import runs_for
-from safeplant.detect.rule import persistence_alarm
+from safeplant.detect.benchmark import score
 
-FIG = ROOT / "docs/figures"
-p = PlantParams.from_yaml(ROOT / "configs/plant_nominal.yaml")
-root = ROOT / "out/dataset/train"
+CONDS = ["f1_drift_severe", "f2_fouling_severe", "f3_stiction_severe",
+         "f4_supply_severe", "f5_freeze_early"]
+METHODS = ["T2", "SPE", "process_residual", "actuator_residual"]
+COLORS = {"T2": "#2c5f8a", "SPE": "#7a9cc0",
+          "process_residual": "#b3341f", "actuator_residual": "#e08a2a"}
+LABEL = {"T2": "$T^2$", "SPE": "SPE", "process_residual": "process resid.",
+         "actuator_residual": "actuator resid."}
 
-fitA = fit_baseline(root); m, Na = fitA["model"], fitA["persistence_N"]
-mon = ResidualMonitors(p).fit(root); mon.set_limits_and_calibrate(root); Nb = mon.persistence_N_
+table, _ = score(ROOT / "out/dataset/train", CONDS)
 
-# pick the F5-early seed where the process residual fires earliest and T2 stays quiet
-best = None
-for seed in range(10):
-    df = load_observation(runs_for(root, "f5_freeze_early", [seed])[0])
-    t = df.t.to_numpy(float)
-    proc = mon.proc_stat(df)
-    T2, SPE = m.statistics(df[["C_A_meas","T_meas","T_j_meas","u_cmd","q_c_meas"]].to_numpy(float))
-    a_proc = persistence_alarm(proc > mon.proc_limit_, Nb) & (t >= 60)
-    if a_proc.any():
-        t_det = t[np.where(a_proc)[0][0]]
-        if best is None or t_det < best[1]:
-            best = (seed, t_det, df, proc, T2, SPE)
-seed, t_det, df, proc, T2, SPE = best
-t = df.t.to_numpy(float)
 
-fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(9, 7.2), sharex=True)
-a_t2 = persistence_alarm(T2 > m.T2_limit_, Na)
-a_spe = persistence_alarm(SPE > m.SPE_limit_, Na)
-a_proc = persistence_alarm(proc > mon.proc_limit_, Nb)
-ax1.plot(t, T2, color="#2c5f8a", lw=0.9, label="Hotelling $T^2$")
-ax1.plot(t, SPE, color="#7a9cc0", lw=0.9, label="SPE / Q")
-ax1.axhline(m.T2_limit_, color="#2c5f8a", ls=":", lw=1)
-ax1.axhline(m.SPE_limit_, color="#7a9cc0", ls=":", lw=1)
-ax1.axvline(60, color="gray", lw=0.8)
-ax1.set_ylim(0, max(m.T2_limit_, m.SPE_limit_) * 3)
-ax1.set_ylabel("MSPC statistic")
-gated_txt = "NO sustained MSPC alarm" if not (a_t2[t>=60].any() or a_spe[t>=60].any()) \
-    else "transient crossings only"
-ax1.set_title(f"F5 analyser freeze (seed {seed}): MSPC spikes on confounders but does not "
-              f"persist past its {Na}-sample gate — {gated_txt}", fontsize=9.5)
-ax1.legend(fontsize=8, loc="upper left")
+def frac(s):
+    a, b = map(int, s.split("/")); return a / b
 
-ax2.plot(t, proc, color="#b3341f", lw=0.9,
-         label="process (mass-balance) residual, Mahalanobis$^2$")
-ax2.axhline(mon.proc_limit_, color="#b3341f", ls=":", lw=1, label="residual limit")
-ax2.axvline(60, color="gray", lw=0.8)
-if a_proc[t >= 60].any():
-    # shade where the residual's GATED alarm is active
-    ymax = mon.proc_limit_ * 6
-    ax2.fill_between(t, 0, ymax, where=a_proc & (t >= 60), color="#1a6b3c",
-                     alpha=0.12, label="residual detection (gated)")
-    ax2.axvline(t_det, color="#1a6b3c", ls="--", lw=1)
-    ax2.text(t_det + 0.5, ymax * 0.6, f"first detection t={t_det:.0f}",
-             rotation=90, fontsize=8, color="#1a6b3c")
-ax2.text(60.5, mon.proc_limit_ * 6 * 0.8, "freeze onset", rotation=90,
-         fontsize=8, color="gray")
-ax2.set_ylim(0, mon.proc_limit_ * 6)
-ax2.set_ylabel("residual statistic"); ax2.set_xlabel("time (min)")
-ax2.set_title("The physics mass-balance residual sustains a detection: frozen $C_A$ is "
-              "inconsistent with the dynamics implied by T", fontsize=9.5)
-ax2.legend(fontsize=8, loc="upper left")
+
+fig, ax = plt.subplots(figsize=(10, 5.2))
+x = np.arange(len(CONDS)); w = 0.2
+for i, meth in enumerate(METHODS):
+    vals = [frac(table[(table.method == meth) & (table.condition == c)].fault_only.iloc[0])
+            for c in CONDS]
+    ax.bar(x + (i - 1.5) * w, vals, w, label=LABEL[meth], color=COLORS[meth])
+
+ax.set_xticks(x)
+ax.set_xticklabels(["F1 drift\n(severe)", "F2 fouling\n(severe)",
+                    "F3 stiction\n(severe)", "F4 supply\n(severe)",
+                    "F5 freeze\n(early)"], fontsize=9)
+ax.set_ylabel("fault-only detection rate\n(fault alarms, matched nominal silent)")
+ax.set_ylim(0, 1.05)
+ax.set_title("Week 3 paired result: detection with benign confounders controlled for\n"
+             "(same-seed nominal must stay silent) — no single detector family dominates",
+             fontsize=11)
+ax.legend(fontsize=9, ncol=4, loc="upper center", bbox_to_anchor=(0.5, -0.12))
+# annotate the clean win
+ax.annotate("clean residual win:\nplant trips before MSPC's gate",
+            xy=(3 + 0.5 * w, 1.0), xytext=(2.15, 0.86), fontsize=8.5,
+            arrowprops=dict(arrowstyle="->", lw=0.8))
+ax.annotate("honest hard case:\nnobody catches it cleanly", xy=(4, 0.2),
+            xytext=(3.35, 0.45), fontsize=8.5,
+            arrowprops=dict(arrowstyle="->", lw=0.8))
 fig.tight_layout()
-fig.savefig(FIG / "headline_f5_complementarity.png", dpi=150)
-print(f"F5 headline: seed {seed}, process residual first detection at t={t_det:.1f} min; "
-      f"MSPC sustained alarm in window: {bool(a_t2[t>=60].any() or a_spe[t>=60].any())}")
+fig.savefig(ROOT / "docs/figures/headline_paired_faultonly.png", dpi=150,
+            bbox_inches="tight")
+for stale in ("headline_f5_complementarity.png", "headline_f4_paired_win.png"):
+    q = ROOT / "docs/figures" / stale
+    if q.exists():
+        q.unlink()
+print("wrote docs/figures/headline_paired_faultonly.png")
+for c in CONDS:
+    best = max(METHODS, key=lambda mth: frac(
+        table[(table.method == mth) & (table.condition == c)].fault_only.iloc[0]))
+    fo = table[(table.method == best) & (table.condition == c)].fault_only.iloc[0]
+    print(f"  {c:20s} best fault-only: {best} {fo}")

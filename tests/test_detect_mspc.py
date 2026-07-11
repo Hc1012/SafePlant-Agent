@@ -80,10 +80,11 @@ def test_trip_truncation_excludes_post_trip():
 
 
 # ---- integrity: contract, determinism, component rule, leakage ----------
+@pytest.mark.skipif(not Path("out/dataset/train/index.parquet").exists(),
+                    reason="integration: needs out/dataset/train")
 def test_observation_contract_hides_true_state(tmp_path):
     """The detector's view must EXCLUDE true state and the hidden applied flow
     so it cannot structurally cheat."""
-    import pandas as pd
     from pathlib import Path as P
     root = P("out/dataset/train")
     parq = next(root.glob("runs/*/trajectory.parquet"))

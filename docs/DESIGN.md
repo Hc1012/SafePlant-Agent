@@ -403,78 +403,86 @@ actuator 0.58 %** — both individually inside the 1 % budget; their union is
 confounder contributes almost nothing per step — the physical grounding buys
 confounder-insensitivity that the learned covariance lacks.
 
-## 15. The benchmark, and the metric caveat that governs how to read it
+## 15. The benchmark — read through the PAIRED same-seed nominal comparison
 
 Held-out FAR per method (seed 9): T² 3.16 %, SPE 1.50 %, process 0.67 %,
 actuator 0.58 %, union-all 4.75 %. Persistence N = 11 (MSPC family), 2
-(residual family). `results_sha256 = 2a87d0e5…`.
+(residual family). `results_sha256 = 7aaa525b…`.
 
-**Per-run detection rate is false-alarm-contaminated, and the benchmark proves
-it.** A per-sample FAR of 0.58 % becomes a **99.9 % per-run** false-alarm
-probability over a ~1200-sample run. The starkest proof: the actuator residual
-"detects" F5 (analyser freeze) **10/10** — but F5 freezes only the C_A sensor,
-and the actuator channel (`u_cmd`, `q_c_meas`) is **bit-identical to the
-same-seed nominal run**, so that entire "detection" is false alarms. A detector
-can only *legitimately* catch a fault it is mechanistically coupled to. This
-caveat is the central methodological result of Week 3 and directly constrains
-the later LLM ablation: raw detection rate at these FAR levels is not a clean
-metric; the trustworthy signals are (i) detection on **fast faults** whose
-pre-trip window is too short for false alarms to accumulate, and (ii)
-**latency** (a real signal fires fast; a false-alarm-dominated condition's
-median latency sits near half the window).
+**Raw per-run detection rate is false-alarm-contaminated — so it is not the
+metric.** The benchmark demonstrates this empirically, without any independence
+assumption: for many conditions the *matched* nominal run (same seed → same
+confounder realization *and* same sensor noise) alarms in the same horizon just
+as often as the fault run. The sharpest proof is intrinsic to the data — the
+actuator residual "detects" F5 (analyser freeze) 10/10, yet F5's actuator
+channel (`u_cmd`, `q_c_meas`) is **bit-identical to the same-seed nominal run**,
+so every one of those "detections" is a false alarm. A detector can only
+legitimately catch a fault it is mechanistically coupled to.
 
-**Detection rate (pre-trip), read with FAR alongside:**
+The correct metric is therefore **paired and confounder-controlled**: the
+**fault-only** rate — the fraction of seeds where the detector alarms on the
+fault run while its matched nominal run stays silent over the identical horizon.
+Because both runs share confounders and noise, a fault-only alarm is genuinely
+attributable to the fault.
 
-| condition | T² (FAR 3.2%) | SPE (1.5%) | process res (0.7%) | actuator res (0.6%) | beats trip |
-|-----------|:---:|:---:|:---:|:---:|:---:|
-| f1_drift_mild | 10/10 | 10/10 | 10/10 | 10/10 | N/A |
-| f1_drift_severe | 10/10 | 9/10 | 10/10 | 2/10 | T²,proc 10/10 |
-| f2_fouling_mild | 3/10 | 10/10 | 10/10 | 4/10 | N/A |
-| f2_fouling_severe | 3/10 | 8/10 | **10/10** | 0/10 | proc 10/10 |
-| f3_stiction_mild | 2/10 | 1/10 | 7/10 | 9/10 | N/A |
-| f3_stiction_severe | 9/10 | 9/10 | 9/10 | 6/10 | SPE 3/3 |
-| f4_supply_mild | 2/10 | 1/10 | 6/10 | 5/10 | N/A |
-| **f4_supply_severe** | **0/10** | **0/10** | 5/10 | **10/10 @0.4min** | act 10/10 |
-| f5_freeze_early | 0/10 | 2/10 | **6/10** | 10/10* | N/A |
-| f5_freeze_late | 0/10 | 1/10 | 3/10 | 8/10* | N/A |
+**Fault-only detection rate (matched nominal silent), with raw detection and
+matched-nominal alarm shown for contrast:**
 
-\* actuator-residual F5 "detections" are spurious false alarms (see caveat).
+| condition | metric | T² | SPE | process res | actuator res |
+|-----------|--------|:--:|:--:|:--:|:--:|
+| f1_drift_severe | raw / **fault-only** | 10/10 · **9** | 9/10 · 8 | 10/10 · 6 | 2/10 · 1 |
+| f2_fouling_mild | raw / **fault-only** | 3/10 · 2 | 10/10 · **9** | 10/10 · 3 | 4/10 · 0 |
+| f2_fouling_severe | raw / **fault-only** | 3/10 · 3 | 8/10 · **8** | 10/10 · **8** | 0/10 · 0 |
+| f3_stiction_severe | raw / **fault-only** | 9/10 · 2 | 9/10 · **8** | 9/10 · 3 | 6/10 · 0 |
+| **f4_supply_severe** | raw / **fault-only** | 0/10 · 0 | 0/10 · 0 | 5/10 · 5 | **10/10 · 10** |
+| f5_freeze_early | raw / **fault-only** | 0/10 · 0 | 2/10 · 1 | 6/10 · **2** | 10/10* · 0 |
+| f3_stiction_mild | raw / **fault-only** | 2/10 · 0 | 1/10 · 0 | 7/10 · 0 | 9/10 · 0 |
+| f4_supply_mild | raw / **fault-only** | 2/10 · 0 | 1/10 · 0 | 6/10 · 0 | 5/10 · 0 |
 
-**The two trustworthy reads:**
+\* the actuator residual cannot see F5; its raw "detections" are 0/10 fault-only
+(pure false alarms) — the empirical proof that raw rate must not be trusted.
 
-- **F4 severe — the clean complementarity win.** MSPC catches it **0/10**: the
-  plant trips ~3-12 min after onset, before the 1.1-min MSPC persistence gate
-  can fire. The residual family catches it **10/10 at 0.4 min median latency**
-  (actuator) — short persistence (0.2 min) and a legitimate command-vs-flow
-  divergence, on a window too short for false alarms. Here the safety interlock
-  out-runs the classical monitor, and only the residual warns in time.
-- **F5 — the mass-balance win, honestly modest.** The **process (mass) residual
-  catches F5 6/10** (early) where MSPC is blind (T² 0/10, SPE 1-2/10) — a
-  legitimate catch, because a frozen C_A is inconsistent with the composition
-  dynamics implied by the moving T. It is modest and confounder-triggered
-  (median latency ~24 min), reflecting that at steady state a frozen sensor is
-  genuinely hard to see. The headline figure (`docs/figures/
-  headline_f5_complementarity.png`) shows MSPC spiking but never sustaining,
-  while the mass residual sustains a detection.
+**What the paired metric shows:**
 
-## 16. Pre-registered predictions — confirmed / refuted
+- **F4 severe — the clean, confounder-controlled Week-3 win.** MSPC catches it
+  **0/10**: the plant trips ~0.5–1 min after onset, before the 1.1-min MSPC
+  persistence gate can fire. The actuator residual catches it **10/10
+  fault-only at ~0.4 min** — a 0.2-min gate, a legitimate command-vs-delivered-
+  flow divergence, and a pre-trip window too short for false alarms. The safety
+  interlock out-runs the classical monitor; only the residual warns in time.
+  This is the headline (`docs/figures/headline_paired_faultonly.png`).
+- **SPE is genuinely strong** once confounders are controlled — F2 mild 9/10,
+  F2 severe 8/10, F3 severe 8/10 fault-only. Its 1.5 % whole-run FAR made it
+  look worse than it is; in the post-onset horizon against matched nominal it
+  separates cleanly. The energy (process) residual matches it on F2 severe
+  (8/10) and T² carries F1 severe (9/10).
+- **F5 is the honest hard case.** The best fault-only rate is the process (mass)
+  residual at **2/10** (matched nominal fires 7/10). A frozen C_A at steady
+  state is nearly indistinguishable from benign composition wander — with this
+  Week-3 toolset, F5 is essentially not cleanly detectable. It is *not* a
+  residual win, and is no longer presented as one.
+- **Mild F3 and mild F4** collapse to 0/10 fault-only: their raw "detections"
+  are entirely confounder-driven.
 
-- **MSPC misses F5** — CONFIRMED (0/10; 1-2/10 at FAR level).
-- **MSPC catches F4 severe (T²+SPE)** — **REFUTED**. It misses 0/10: the fault
-  trips before the classical persistence gate. The monitoring layer loses the
-  race to the safety layer on fast faults (DEVIATIONS D9).
-- **SPE catches F2 (broken correlation)** — CONFIRMED (severe 8/10).
-- **Process/energy residual catches F2** — CONFIRMED (10/10, both severities).
-- **Mass residual catches F5** — CONFIRMED but modest (6/10 legit vs MSPC 0/10).
-- **Actuator residual catches F4/F3 as a class** — CONFIRMED for F4 severe
-  (10/10 @ 0.4 min, the clean win) and F3 (mild 9/10).
-- **Process residual weak on F1** — **NOT CLEANLY CONFIRMED**: it fires 10/10,
-  but at FAR levels where per-run false-alarm accumulation makes a clean
-  attribution impossible (DEVIATIONS D10). F1 remains the interlock's job.
-- **Complementarity (neither family dominates; combining is worth studying)** —
-  SUPPORTED. MSPC's SPE and the residuals carry different faults; T² is
-  confounder-limited; residuals win the fast fault and the observability fault;
-  no single method is best everywhere. This is the empirical justification, on
-  real data, for the eventual LLM-with-residuals ablation — with the loud
-  caveat that that ablation must control for the per-run FAR contamination
-  documented in §15.
+## 16. Pre-registered predictions — confirmed / refuted (paired metric)
+
+- **MSPC misses F5** — CONFIRMED (0–1/10 fault-only).
+- **MSPC catches F4 severe (T²+SPE)** — **REFUTED** (0/10; trips before the
+  classical gate — DEVIATIONS D9).
+- **SPE catches F2 (broken correlation)** — CONFIRMED and stronger than expected
+  (mild 9/10, severe 8/10 fault-only).
+- **Process/energy residual catches F2** — CONFIRMED (severe 8/10 fault-only).
+- **Mass residual catches F5** — **REFUTED as a clean win**: only 2/10
+  fault-only against 7/10 matched-nominal alarms. F5 stays effectively
+  undetected (DEVIATIONS D11).
+- **Actuator residual catches F4 as a class** — CONFIRMED, and it is *the* clean
+  win (F4 severe 10/10 fault-only, MSPC 0/10).
+- **Process residual weak on F1** — RESOLVED by pairing: CONFIRMED weak on F1
+  *mild* (3/10 fault-only) but the residual does catch F1 *severe* (6/10) via
+  the runaway acceleration (DEVIATIONS D10). F1 detection overall remains the
+  interlock's job for the mild case.
+- **Complementarity (no single family dominates)** — SUPPORTED on the paired
+  metric: F1 severe → T²; F2 → SPE and the energy residual; F3 severe → SPE;
+  F4 severe → the actuator residual alone; F5 → essentially nobody. This is the
+  empirical case, on real data, for the LLM-with-residuals ablation — which must
+  use the paired, confounder-controlled metric, never raw detection rate.

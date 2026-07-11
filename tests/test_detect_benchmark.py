@@ -12,6 +12,15 @@ from safeplant.detect.dataset_access import trip_time_for, runs_for
 from safeplant.detect.observation import load_observation
 
 ROOT = Path("out/dataset/train")
+
+# Dataset-dependent integration tests: skip cleanly on a fresh clone where the
+# dataset has not been generated yet (run scripts/generate_dataset.py --split
+# train). This keeps the core unit suite green from a bare checkout.
+pytestmark = pytest.mark.skipif(
+    not (ROOT / "index.parquet").exists(),
+    reason="integration: needs out/dataset/train "
+           "(run: python scripts/generate_dataset.py --split train)")
+
 CONDS = ["f4_supply_severe", "f3_stiction_severe", "f5_freeze_early",
          "f1_drift_mild"]   # trip / stochastic-trip / non-trip mix
 
@@ -71,3 +80,41 @@ def test_results_hash_reproducible():
     (_, p2) = score(ROOT, CONDS)
     assert p1["results_sha256"] == p2["results_sha256"]
     assert p1["mspc_model_hash"] == p2["mspc_model_hash"]
+
+
+def test_paired_columns_present_and_subset(scored):
+    """Paired columns exist and fault-only is a subset of raw detection."""
+    table, _ = scored
+    for col in ("matched_nominal_alarm", "fault_only", "fault_earlier",
+                "fault_advantage"):
+        assert col in table.columns
+    def frac(x):
+        a, b = map(int, x.split("/")); return a / b
+    for _, row in table.iterrows():
+        assert frac(row.fault_only) <= frac(row.detect_rate)   # fault-only ⊆ detected
+
+
+def test_f4_severe_is_the_clean_paired_win(scored):
+    """Regression guard on the kept Week-3 result: on F4 severe the actuator
+    residual's fault-only rate beats MSPC's, which cannot fire before the trip."""
+    table, _ = scored
+    def frac(x):
+        a, b = map(int, x.split("/")); return a / b
+    f4 = table[table.condition == "f4_supply_severe"]
+    act = frac(f4[f4.method == "actuator_residual"].fault_only.iloc[0])
+    t2 = frac(f4[f4.method == "T2"].fault_only.iloc[0])
+    spe = frac(f4[f4.method == "SPE"].fault_only.iloc[0])
+    assert act >= 0.8 and act > t2 and act > spe          # residual wins the fast fault
+
+
+def test_far_is_measured_and_reported_not_budget_gated():
+    """DoD deviation (D12): we assert FAR is MEASURED and REPORTED correctly,
+    NOT that every method passes 1%. The MSPC held-out FAR is over budget and
+    that is the documented, honest finding."""
+    from safeplant.detect.baseline import fit_baseline
+    from safeplant.detect.rule import FAR_BUDGET
+    r = fit_baseline(ROOT)
+    # the within-budget flag must correctly reflect the measured value, whatever it is
+    assert r["far_within_budget"] == (r["far_union"] <= FAR_BUDGET)
+    # and the known, documented reality: MSPC does NOT meet the 1% budget
+    assert r["far_union"] > FAR_BUDGET      # 4.0% — registered as D12, not a failure

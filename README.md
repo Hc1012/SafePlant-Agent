@@ -116,20 +116,23 @@ under a locked split (fit 0–6, calibrate 7–8, report false-alarm rate on see
 Three honest findings. **(1)** The classical baseline can't hold its 1 %
 false-alarm budget on held-out nominal — it comes in at 4.0 %, driven by T²,
 because benign confounders shift the operating point along normal correlation
-directions and look like faults. Physics residuals are ~3× cleaner (1.25 %)
-because a one-step model residual is local and confounder-insensitive.
-**(2)** Per-run detection rate is itself false-alarm-contaminated at these
-levels (a 0.6 % per-sample rate is ~99.9 % per *run* over 1200 samples); the
-benchmark proves it — the actuator residual "detects" the analyser-freeze fault
-10/10 despite being mechanically blind to it. **(3)** The trustworthy,
-uncontaminated comparison is the fast fault: on severe coolant loss the plant
+directions and look like faults (a documented DoD deviation, D12). Physics
+residuals are ~3× cleaner (1.25 % union; process/actuator individually pass).
+**(2)** Raw per-run detection rate is false-alarm-contaminated, so results are
+reported on a **paired, confounder-controlled metric** — fault run alarms while
+its matched same-seed nominal (identical confounders + noise) stays silent. The
+benchmark proves the contamination intrinsically: the actuator residual
+"detects" the analyser-freeze fault 10/10 while being mechanically blind to it
+(bit-identical to nominal on the actuator channel). **(3)** The clean,
+confounder-controlled win is the fast fault: on severe coolant loss the plant
 trips before the classical monitor's persistence gate can fire (MSPC 0/10),
-while the residual warns at 0.4 min (10/10) — and the physics mass-balance
-residual catches the observability fault (analyser freeze) that MSPC is blind
-to. Neither family dominates: that measured complementarity is the empirical
-case for the eventual LLM-with-residuals ablation. Numbers, the full table, and
-the confirmed/refuted predictions: `docs/DESIGN.md` §§13–16; refutations and
-the metric caveat in `docs/DEVIATIONS.md` (D9–D11).
+while the actuator residual catches it **10/10 fault-only at ~0.4 min**. No
+single family dominates (F1 severe → T², F2 → SPE + energy residual, F3 severe →
+SPE, F4 severe → actuator residual, F5 → essentially nobody) — that measured
+complementarity is the empirical case for the eventual LLM-with-residuals
+ablation, which must use the paired metric. Numbers, the full table, and the
+confirmed/refuted predictions: `docs/DESIGN.md` §§13–16; deviations and the
+metric correction in `docs/DEVIATIONS.md` (D9–D12).
 
 ## Repository map
 

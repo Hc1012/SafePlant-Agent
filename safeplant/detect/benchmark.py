@@ -106,24 +106,48 @@ def score(split_root: Path, conditions: list[str]) -> tuple[pd.DataFrame, dict]:
             det = 0
             lats = []
             beats = 0
+            fault_only = 0        # fault alarms in horizon, matched nominal does NOT
+            fault_earlier = 0     # both alarm, fault strictly earlier
+            nom_alarm = 0         # matched nominal alarms in horizon (contamination gauge)
             for seed in seeds:
-                path = runs_for(split_root, cond, [seed])[0]
-                df = load_observation(path)
-                t = df.t.to_numpy(float)
-                tt = trip_time_for(split_root, path)
-                a = d.alarm(df)
-                mask = pre_trip_mask(t, tt) & (t >= onset)   # pre-trip, post-onset
-                fired = np.where(a & mask)[0]
-                if len(fired):
+                fpath = runs_for(split_root, cond, [seed])[0]
+                npath = runs_for(split_root, "nominal_confounded", [seed])[0]
+                fdf = load_observation(fpath)
+                ndf = load_observation(npath)
+                t = fdf.t.to_numpy(float)
+                tt = trip_time_for(split_root, fpath)
+                # identical horizon [onset, trip) applied to BOTH runs
+                horizon = pre_trip_mask(t, tt) & (t >= onset)
+                nt = ndf.t.to_numpy(float)
+                nhorizon = pre_trip_mask(nt, tt) & (nt >= onset)
+
+                fa = d.alarm(fdf)
+                na = d.alarm(ndf)
+                f_fired = np.where(fa & horizon)[0]
+                n_fired = np.where(na & nhorizon)[0]
+
+                if len(f_fired):
                     det += 1
-                    t_det = t[fired[0]]
+                    t_det = t[f_fired[0]]
                     lats.append(t_det - onset)
                     if tt is not None and t_det < tt:
                         beats += 1
+                if len(n_fired):
+                    nom_alarm += 1
+                # paired verdict on the SAME confounder + noise realization
+                if len(f_fired) and not len(n_fired):
+                    fault_only += 1
+                elif len(f_fired) and len(n_fired):
+                    if t[f_fired[0]] < nt[n_fired[0]]:
+                        fault_earlier += 1
             rows.append({
                 "method": d.name, "family": d.family, "condition": cond,
                 "far_seed9": round(d.far_seed9, 4),
                 "detect_rate": f"{det}/{len(seeds)}",
+                "matched_nominal_alarm": f"{nom_alarm}/{len(seeds)}",
+                "fault_only": f"{fault_only}/{len(seeds)}",
+                "fault_earlier": f"{fault_earlier}/{len(seeds)}",
+                "fault_advantage": f"{fault_only + fault_earlier}/{len(seeds)}",
                 "median_latency_min": round(float(np.median(lats)), 1) if lats else None,
                 "beats_trip": (f"{beats}/{n_trip}" if n_trip > 0 else "N/A"),
                 "n_trip_runs": n_trip,

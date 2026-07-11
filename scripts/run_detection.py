@@ -28,8 +28,15 @@ table.to_parquet(OUT / "benchmark.parquet", index=False)
 table.to_csv(OUT / "benchmark.csv", index=False)
 (OUT / "provenance.json").write_text(json.dumps(prov, indent=2))
 
-print(f"scored {len(FAULTS)} conditions x 5 methods")
-print(f"MSPC held-out FAR   : {prov['mspc_far9']:.2%}  (budget 1%)")
-print(f"residual held-out FAR: {prov['residual_far9']:.2%}  (budget 1%)")
-print(f"results_sha256      : {prov['results_sha256'][:16]}...")
+print(f"scored {len(FAULTS)} conditions x 5 methods (paired same-seed nominal)")
+print("held-out FAR (seed 9) vs 1% DoD budget — MEASURED and REPORTED, not gated:")
+print(f"  MSPC union     : {prov['mspc_far9']:.2%}  (over budget — deviation D12)")
+print(f"  residual union : {prov['residual_far9']:.2%}  (over budget — deviation D12)")
+print("  (process 0.67% and actuator 0.58% individually meet the budget)")
+print(f"results_sha256   : {prov['results_sha256'][:16]}...")
+# the clean, confounder-controlled win
+f4 = table[(table.condition == "f4_supply_severe")]
+act = f4[f4.method == "actuator_residual"].fault_only.iloc[0]
+print(f"clean paired win : F4 severe actuator residual fault-only {act} "
+      f"(MSPC 0/10 — trips before its gate)")
 print(f"wrote {OUT}/benchmark.parquet, benchmark.csv, provenance.json")
