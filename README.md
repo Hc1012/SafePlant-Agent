@@ -9,11 +9,10 @@ counterfactual simulator rollout before execution, with a hard safety
 interlock underneath — and an ablation answering one question: do physics
 residuals actually improve LLM fault diagnosis over raw sensor windows?
 
-**Status: Week 3 complete** — the detection layer: a classical multivariate-SPC
-baseline (PCA + T² + SPE) and physics-residual monitors, scored into a
-method × fault detection benchmark on the train split. Still no LLM, no
-dashboard, by design (see `docs/WEEK1_SPEC.md`, `docs/WEEK2_SPEC.md`,
-`docs/WEEK3_SPEC.md`).
+**Status: Week 4 complete** — the diagnosis layer: window-level classical
+classifiers ({nominal, F1–F5}) with a raw-vs-raw+residual ablation, validated on
+the train split. Still no LLM (it enters this frozen harness in Week 5), no
+dashboard, by design (see the specs in `docs/`).
 
 ![Headline: sensor drift defeats the screen, not the interlock](docs/figures/headline_sensor_drift.png)
 
@@ -37,7 +36,8 @@ python scripts/calibrate_confounders.py   # benign-disturbance survivability swe
 python scripts/make_week2_figures.py      # sensor-drift headline + fault fingerprints
 python scripts/generate_dataset.py --split train   # 110-run labelled dataset
 python scripts/run_detection.py                   # detection benchmark (Part A+B+C)
-python scripts/make_week3_figure.py               # F5 complementarity headline
+python scripts/run_diagnosis.py                   # diagnosis: support table + ablation
+python scripts/make_week4_figure.py               # diagnosis ablation + per-severity recall
 python scripts/run_scenario.py configs/scenarios/faults/f1_drift_severe.yaml
 ```
 
@@ -105,6 +105,28 @@ The dataset is 110 runs (11 conditions × 10 seeds), every mild fault a clean
 3/10. The **train/eval seed split (0–9 / 100–109) is fixed before any
 detector exists** — no detector, in any week, is tuned on eval seeds.
 
+## What week 4 found
+
+Detection answers "is something wrong"; diagnosis answers "which fault". A
+window-level classifier ({nominal, F1–F5}, mild+severe pooled, 5-min windows) is
+trained classically — logistic regression and random forest — on train seeds
+0–6 and validated on 7–9, eval sealed. The support table is emitted and verified
+first: **F4 severe has no complete pre-trip window** (it trips too fast) and is
+marked NOT SCORABLE rather than claimed as diagnosed.
+
+The primary ablation is **raw vs raw+residual** (same raw block in both;
+residuals added only in the second). Physics residuals add **modest value on top
+of raw** (+0.017 logreg, +0.054 random forest macro-F1), and residual-only <
+raw < raw+residual — residuals are complementary, not a replacement. Recall is
+reported **by severity**, which cuts both ways: F1 mild 0.94 but F1 severe only
+0.55 (the dangerous case is the weaker one — D13); F3 severe 0.76 but F3 mild
+0.31. F5 is trivially diagnosed (recall 1.0) via the frozen sensor's zero
+variance — the honest inverse of Week 3, where F5 was the hard *detection* case
+(D14). Nominal recall is 0.72, so ~28 % of benign confounder windows are
+misdiagnosed as faults, mostly the mild actuator faults. Full numbers, the
+support and ablation tables, and confirmed/refuted predictions: `docs/DESIGN.md`
+§§17–20; refutations in `docs/DEVIATIONS.md` (D13–D14).
+
 ## What week 3 found
 
 The detection layer, classical baseline first. A static PCA / T² / SPE monitor
@@ -145,20 +167,22 @@ safeplant/safety/   envelope checker (pure), independent latching interlock
 safeplant/run/      scenario runner: parquet log + provenance manifest
 safeplant/faults/   three-hook fault interface + F1–F5 library + registry
 safeplant/detect/   MSPC baseline (PCA/T²/SPE) + physics residuals + benchmark
+safeplant/diagnose/ honest windowing + feature blocks + classical classifiers
 safeplant/sim/      sensors, integrator (fault-aware), confounder scheduler
 scripts/            day-1 gate, figures, margin + confounder calibration,
-                    dataset generator, detection benchmark, CLI
+                    dataset generator, detection benchmark, diagnosis harness, CLI
 configs/scenarios/faults/   the 11-condition fault matrix (+ nominal)
 configs/confounders.yaml     calibrated benign-disturbance bounds (locked)
-tests/              46 tests (14 week-1 + 13 week-2 + 19 week-3)
-docs/               WEEK1_SPEC.md, WEEK2_SPEC.md, WEEK3_SPEC.md, DESIGN.md, DEVIATIONS.md, figures
+tests/              60 tests (14 wk-1 + 13 wk-2 + 22 wk-3 + 11 wk-4; integration tests skip w/o dataset)
+docs/               WEEK1–4_SPEC.md, DESIGN.md, DEVIATIONS.md, figures
 ```
 
 ## Non-goals (this week) and limitations
 
-No LLM and no UI yet — week 3 delivers the detection layer (classical baseline
-+ physics residuals + benchmark); fault *classification*, the analytical-
-redundancy residual that would close the F1 gap, and dynamic PCA are all named
-and deferred. No pressure/relief modelling — temperature is the safety proxy.
-The eval split (seeds 100–109) stays sealed until a declared final evaluation.
-Known model limitations are in `docs/DESIGN.md` §6.
+No LLM and no UI yet — week 4 delivers the classical diagnosis baseline +
+raw-vs-residual ablation; the LLM enters this frozen harness in week 5. The
+analytical-redundancy residual (F1 gap), dynamic PCA, and severity
+sub-classification are named and deferred. No pressure/relief modelling —
+temperature is the safety proxy. The eval split (seeds 100–109) stays sealed
+until a declared final evaluation. Known model limitations are in
+`docs/DESIGN.md` §6.

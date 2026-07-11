@@ -220,3 +220,28 @@ FAR is **measured and reported correctly**, not that every method passes 1 %
 FAR is itself a Week-3 finding: static MSPC cannot separate benign confounders
 from faults on this plant, which is precisely what motivates the physics
 residuals.
+
+## D13 — Predicted "F1 severe well-diagnosed" REFUTED
+
+The Week-4 prediction was that F1 *severe* would be diagnosable via its
+magnitude/runaway signature. Measured (RF, raw+residual, validation): F1 severe
+recall is **0.55**, well below F1 mild (0.94). The severe runs trip quickly, so
+they contribute few eligible windows, and those windows are rapidly-changing
+(runaway) and atypical relative to the steady-drift mild windows that dominate
+the class. The dangerous case is the harder one to diagnose — surfaced only
+because recall is reported by severity (decision b); a pooled F1 recall of 0.85
+would have hidden it.
+
+## D14 — Predicted "F5 poorly diagnosed" REFUTED (detect-vs-diagnose inversion)
+
+The prediction (carried from Week 3, where F5 was the hard *detection* case at
+2/10 fault-only) was that F5 would be poorly *diagnosed*. Measured: F5 recall is
+**1.0** — trivially diagnosed. A frozen analyser holds `C_A_meas` constant, so
+its windowed standard deviation is exactly zero, and that single feature
+separates F5 from every other class. This is not a contradiction of Week 3 but a
+genuine finding about the two tasks and their feature representations: real-time
+detection against benign confounders (Week 3) is hard, while classifying a
+labelled window is trivial once a variance feature — which the Week-3 detectors
+did not use — is available. Registered because it means an F5 "diagnosis win"
+must be reported as the trivial variance-collapse result it is, not as evidence
+that the harness is strong on observability faults.

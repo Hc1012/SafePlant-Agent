@@ -486,3 +486,107 @@ matched-nominal alarm shown for contrast:**
   F4 severe → the actuator residual alone; F5 → essentially nobody. This is the
   empirical case, on real data, for the LLM-with-residuals ablation — which must
   use the paired, confounder-controlled metric, never raw detection rate.
+
+---
+
+# Week 4 — fault diagnosis: the classical baseline and the raw-vs-residual ablation
+
+Week 4 moves from detection to diagnosis ("which fault"), built the same way:
+classical baseline first, no LLM (that enters this frozen harness in Week 5).
+Window-level classification over {nominal, F1–F5} (mild+severe pooled per type),
+5-min non-overlapping windows, fit on train seeds 0–6, validated once on 7–9,
+eval sealed. The two Week-3 constraints are load-bearing: confounded-nominal is
+its own class, and only complete pre-trip windows are eligible.
+
+## 17. The support table (verified before any classifier was fit)
+
+Eligible-window counts (fit / val), emitted before fitting:
+
+| class | mild | severe | total (fit+val) |
+|-------|------|--------|-----------------|
+| F1 | 120 | 36 | 156 |
+| F2 | 120 | 13 | 133 |
+| F3 | 120 | 103 | 223 |
+| F4 | 120 | **0 — NOT SCORABLE** | 120 |
+| F5 | early 120 | late 60 | 180 |
+| nominal | — | — | 240 |
+
+**F4 severe is not scorable**: it trips ~0.5 min after onset, so there is no
+complete pre-trip 5-min window. The F4 class is therefore *entirely F4 mild*,
+and F4-severe diagnosis is reported as not scorable — never as diagnosed. Within
+every fault, mild windows outnumber severe, which is exactly why recall is
+reported by severity (below).
+
+## 18. The primary ablation: raw vs raw+residual
+
+Same raw feature block (15) in both; the physics-residual block (16) is *added*
+only in the second. Macro-F1 on the validation split (`results_sha256 =
+9a4fbe47…`):
+
+| model | raw | raw+residual | residual-only |
+|-------|-----|--------------|---------------|
+| logistic regression | 0.684 | **0.702** (+0.017) | 0.615 |
+| random forest | 0.652 | **0.706** (+0.054) | 0.663 |
+
+**Physics residuals add modest value on top of raw** — +0.017 (logreg), +0.054
+(RF). And **residual-only < raw < raw+residual** for both models: the residuals
+are *complementary* to the raw window, not a replacement for it. This is the
+classical-model answer to the project's question — residuals help, modestly —
+and it is the interpretive anchor for the Week-5 LLM ablation on the same
+harness.
+
+## 19. Per-class and per-severity recall — where the honesty lives
+
+Random-forest, raw+residual, validation:
+
+| class | recall | note |
+|-------|--------|------|
+| nominal | 0.722 | 28 % of confounded-nominal misdiagnosed as a fault |
+| F1 | 0.851 | but see severity split |
+| F2 | 0.762 | mild 0.78 / severe 0.67 |
+| F3 | 0.522 | masks a large mild/severe gap |
+| F4 | 0.306 | = F4 mild (severe not scorable) |
+| F5 | 1.000 | trivial — the frozen sensor has zero variance |
+
+**Per-severity recall is where strong severe cases are stopped from hiding weak
+mild ones — and it cuts both ways:**
+
+- **F1: mild 0.94, severe 0.55.** The *dangerous* case is the weaker one — F1
+  severe has few windows (the runaway trips quickly) and its rapidly-changing
+  windows look atypical. A pooled F1 recall of 0.85 would have hidden this.
+- **F3: mild 0.31, severe 0.76.** The reverse — the distinctive lockup (severe)
+  is caught, the subtle J=20 stiction (mild) is not; pooled 0.52 hides both.
+- **F4: mild 0.31** (severe not scorable) — consistent with Week 3, where F4
+  mild was 0/10 fault-only, indistinguishable from confounders.
+- **F5: 1.0 both** — but this is a *trivial* win, not a hard one. A frozen
+  analyser has `C_A_meas` variance of exactly zero, and the windowed-std feature
+  separates it from everything. This is the honest inverse of the Week-3 result:
+  F5 was hard to *detect* in real time (2/10 fault-only) yet is trivial to
+  *diagnose* from a window, because a variance feature — which the Week-3
+  detectors did not use — gives it away.
+
+**Confounder robustness:** nominal recall 0.722 means ~28 % of benign
+confounder windows are misdiagnosed as faults, and (from the confusion matrix)
+they scatter mainly into the mild actuator faults F3/F4 — the honest hard
+boundary, since those faults were themselves indistinguishable from confounders
+in Week 3.
+
+## 20. Pre-registered predictions — confirmed / refuted
+
+- **F2 well-diagnosed** — CONFIRMED (0.76; mild 0.78 / severe 0.67).
+- **F1 severe diagnosable via magnitude/runaway** — **REFUTED**: F1 severe recall
+  is only 0.55 (vs F1 mild 0.94). Few, atypical runaway windows (DEVIATIONS D13).
+- **F5 poorly diagnosed** — **REFUTED**: F5 is *trivially* diagnosed (recall 1.0)
+  via the zero-variance signature of the frozen sensor — a feature the detectors
+  never used. The honest detect-vs-diagnose inversion (DEVIATIONS D14).
+- **F3 mild and F4 mild poorly diagnosed** — CONFIRMED (0.31 each).
+- **Residuals give a modest macro-F1 improvement** — CONFIRMED (+0.017 logreg,
+  +0.054 RF), and residual-only < raw < raw+residual (complementary, not a
+  replacement).
+- **Nominal confused with the mild actuator faults** — CONFIRMED (nominal recall
+  0.72; misdiagnoses scatter into F3/F4 mild).
+
+The through-line for Week 5: the LLM enters this exact frozen harness (same
+windows, same splits, same raw+residual ablation), and must be read on the same
+honest terms — per-severity, F4-severe unscorable, and confounder-robustness on
+the nominal class — never on a pooled headline number.
