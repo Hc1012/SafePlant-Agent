@@ -34,6 +34,8 @@ def score_split(split_root, bundle: PromptBundle, condition: str, split: str,
     W = _windows_for_split(split_root, split)
     resid_cache: dict = {}
     gold, pred, sev, ftype, statuses = [], [], [], [], []
+    usage_totals = {"input_tokens": 0, "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0, "output_tokens": 0}
     for w in W:
         wid = window_id(w)
         key = cache_key(wid, condition, bundle.bundle_hash)
@@ -55,11 +57,14 @@ def score_split(split_root, bundle: PromptBundle, condition: str, split: str,
                    "requested_model": out["requested_model"],
                    "returned_model": out["returned_model"],
                    "settings": out["settings"], "raw_response": out["response"],
+                   "usage": out["usage"],
                    "fault_class": p.fault_class, "confidence": p.confidence,
                    "reason": p.reason, "status": p.status}
             cache.put(key, rec)
         p = Parsed(rec["fault_class"], rec.get("confidence"), rec.get("reason"),
                    rec["status"])
+        for k in usage_totals:
+            usage_totals[k] += (rec.get("usage") or {}).get(k, 0)
         gold.append(w.label); pred.append(scored_prediction(p))
         sev.append(w.severity); ftype.append(w.fault_type); statuses.append(p.status)
 
@@ -81,8 +86,8 @@ def score_split(split_root, bundle: PromptBundle, condition: str, split: str,
     return {"condition": condition, "split": split, "n_windows": len(W),
             "macro_f1": round(float(macro), 4), "per_class_recall": per_class,
             "per_severity_recall": per_sev, "confusion": conf,
-            "n_failures": n_fail, "bundle_hash": bundle.bundle_hash,
-            "classes": CLASSES}
+            "n_failures": n_fail, "usage_totals": usage_totals,
+            "bundle_hash": bundle.bundle_hash, "classes": CLASSES}
 
 
 def results_hash(results: list[dict]) -> str:

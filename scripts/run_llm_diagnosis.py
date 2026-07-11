@@ -41,13 +41,24 @@ try:
         print(f"  macro-F1: {r['macro_f1']:.4f}   (failures {r['n_failures']}/{r['n_windows']})")
         print(f"  per-class recall: {r['per_class_recall']}")
         print(f"  per-severity recall: {r['per_severity_recall']}")
+        print(f"  tokens: {r['usage_totals']}")
 except APIUnavailable as e:
     sys.exit(f"API UNAVAILABLE: {e}")
 
+# aggregate token usage across both conditions for exact cost calculation
+agg = {"input_tokens": 0, "cache_creation_input_tokens": 0,
+       "cache_read_input_tokens": 0, "output_tokens": 0}
+for r in results:
+    for k in agg:
+        agg[k] += r["usage_totals"][k]
 (OUT / "val_results.json").write_text(json.dumps(
     {"results": results, "results_sha256": results_hash(results),
+     "usage_totals_all_conditions": agg,
      "classical_baseline": CLASSICAL, "not_scorable": ["f4_supply_severe"]},
     indent=2))
+print(f"\ntotal tokens (both conditions): {agg}")
+print("  (cost = input*in_rate + cache_creation*1.25*in_rate + "
+      "cache_read*0.1*in_rate + output*out_rate; use current sonnet-5 rates)")
 print("\n=== ablation (does residual help the LLM?) ===")
 raw = next(r for r in results if r["condition"] == "raw")["macro_f1"]
 both = next(r for r in results if r["condition"] == "raw+residual")["macro_f1"]
