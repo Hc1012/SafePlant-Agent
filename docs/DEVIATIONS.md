@@ -137,3 +137,31 @@ Two labelling notes recorded for honesty about what the ground truth means:
   lockup (DESIGN §10). This is a real physical outcome, not a mis-set
   parameter: F3 severe is deliberately the one severe condition whose trip
   label is seed-dependent, and both outcomes are correct ground truth.
+
+## D8 — Fault severity parameters revised from spec predictions (measured)
+
+The Week 2 spec carried `[verify]` predictions for each fault's mild/severe
+magnitudes. Three were revised after the calibration sweeps
+(`/tmp` verification runs → DESIGN §10); each revision has a measured reason,
+and in every case the mild variant is confirmed non-trip (decision c).
+
+- **F2 mild `f_min 0.92 → 0.95`.** At f_min = 0.92 the fouling ramp exhausted
+  control authority and tripped (measured trip at t ≈ 90.8 min). A mild fault
+  must stay non-trip, so f_min was raised to 0.95: 0/10 trips across the train
+  seeds, with a clear +26 L/min coolant-duty signature — the fault is still
+  plainly present (the controller is working harder), it just no longer
+  crosses the trip boundary.
+- **F3 `J 5/20 → 20/40`.** The predicted deadbands were near-invisible in
+  temperature (J = 5 and J = 20 gave T std ×1.01–1.08) because noise-driven
+  commands keep punching through a small deadband; the real behavioural cliff
+  — valve lockup — sits at J ≈ 40. The pair was shifted up so that mild = 20
+  gives a genuine actuation-only signature (valve moves 9.6 → 7.1 per min, T
+  essentially unchanged) and severe = 40 produces the lockup regime (T std
+  ×10, stochastic quench-vs-runaway, 3/10 trips). This keeps mild detectable
+  yet non-trip and makes severe qualitatively distinct rather than just "more
+  of the same".
+- **F4 mild `frac 0.80 → 0.75`.** At frac = 0.80 the availability drop was too
+  shallow to leave a reliable fingerprint (coolant rarely reached the reduced
+  limit). Lowered to frac = 0.75: 0/10 trips, but now the applied flow clips
+  at the availability ceiling ~6.6 % of the post-onset window — a visible,
+  labelable signature that is still comfortably non-trip.

@@ -60,10 +60,12 @@ def test_f2_masking_and_authority_exhaustion(tmp_path):
     k = int(round(rep["trip_time"] / 0.1))
     f_at_trip = df.fault_value.iloc[k]
     assert 0.85 < f_at_trip < 0.95                    # measured 0.88-0.91; static pred 0.88
-    # Measured ordering finding (DESIGN week-2): at this ramp rate the RATE
-    # TRIP (72.3 min) fires BEFORE the 2-min-persistence saturation alarm
-    # (73.8 min) — the alarm chain is too slow to pre-warn severe fouling.
+    # Measured ordering finding (DESIGN week-2), now enforced: at this ramp
+    # rate the RATE TRIP (~72.3 min) fires strictly BEFORE the 2-min-
+    # persistence saturation alarm (~73.8 min) — the alarm chain is too slow
+    # to pre-warn severe fouling. The alarm must exist AND arrive after the trip.
     assert rep["alarm_qc_saturation_first"] is not None
+    assert rep["trip_time"] < rep["alarm_qc_saturation_first"]
 
 
 def test_f3_staircase_and_severity(tmp_path):

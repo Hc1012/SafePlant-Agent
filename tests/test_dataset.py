@@ -24,5 +24,13 @@ def test_micro_dataset_integrity(tmp_path):
         else:
             assert m["fault"]["fault_id"] == row.fault_id == "F5"
             assert m["fault"]["onset_time"] == row.onset_time
+    # both dataset identities present and well-formed
     manifest = json.loads((tmp_path / "dataset_manifest.json").read_text())
-    assert manifest["n_runs"] == 4 and len(manifest["dataset_sha256"]) == 64
+    assert manifest["n_runs"] == 4
+    assert len(manifest["dataset_sha256_parquet_bytes"]) == 64
+    assert len(manifest["dataset_sha256_data"]) == 64
+    # the portable data hash must not equal the byte hash
+    assert manifest["dataset_sha256_parquet_bytes"] != manifest["dataset_sha256_data"]
+    # every row carries both per-run hashes
+    assert idx.trajectory_sha256.notna().all()
+    assert idx.trajectory_data_sha256.notna().all()

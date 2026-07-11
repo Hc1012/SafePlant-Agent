@@ -54,6 +54,7 @@ def generate(conditions, seeds, out_root: Path, t_end: float | None = None) -> p
                 "onset_time": fault.get("onset_time"),
                 "seed": int(seed),
                 "trajectory_sha256": m["trajectory_sha256"],
+                "trajectory_data_sha256": m["trajectory_data_sha256"],
                 "trip_fired": rep["trip_fired"],
                 "trip_time": rep["trip_time"],
                 "trip_cause": rep["trip_cause"],
@@ -64,12 +65,25 @@ def generate(conditions, seeds, out_root: Path, t_end: float | None = None) -> p
                   f"peak={rep['T_peak_dense']:.1f} final={rep['T_final']:.1f}")
     idx = pd.DataFrame(rows)
     idx.to_parquet(out_root / "index.parquet", index=False)
-    dataset_sha = hashlib.sha256(
+    # Two dataset identities, both order-independent (sorted per-run hashes):
+    #   *_parquet_bytes hashes the on-disk file bytes -> exact but ENVIRONMENT-
+    #     SPECIFIC (pyarrow/pandas versions change the bytes); reproduce it with
+    #     the pinned versions in requirements-lock.txt.
+    #   *_data hashes the numeric content at 12 sig figs -> PORTABLE across
+    #     environments; this is the identity to cite when comparing runs made
+    #     on different machines.
+    dataset_sha_bytes = hashlib.sha256(
         "\n".join(sorted(idx.trajectory_sha256)).encode()).hexdigest()
+    dataset_sha_data = hashlib.sha256(
+        "\n".join(sorted(idx.trajectory_data_sha256)).encode()).hexdigest()
     (out_root / "dataset_manifest.json").write_text(json.dumps({
         "n_runs": len(idx), "conditions": list(conditions),
-        "seeds": [int(s) for s in seeds], "dataset_sha256": dataset_sha}, indent=2))
-    print(f"dataset: {len(idx)} runs, sha256 {dataset_sha[:16]}...")
+        "seeds": [int(s) for s in seeds],
+        "dataset_sha256_parquet_bytes": dataset_sha_bytes,  # environment-specific
+        "dataset_sha256_data": dataset_sha_data,            # portable
+    }, indent=2))
+    print(f"dataset: {len(idx)} runs | bytes {dataset_sha_bytes[:16]}... "
+          f"| data {dataset_sha_data[:16]}...")
     return idx
 
 

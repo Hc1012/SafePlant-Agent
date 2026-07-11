@@ -312,12 +312,22 @@ scenario seed sets both the sensor RNG (seed *s*) and the confounder schedule
 
 The index (`out/dataset/train/index.parquet`) carries per-run ground truth
 (fault id/class/severity/onset), outcome (trip fired/time/cause, dense peak,
-final T), and the trajectory SHA-256. The dataset manifest records an
-order-independent `dataset_sha256` over the sorted per-run hashes:
+final T), and *two* per-run hashes. The dataset manifest records an
+order-independent SHA-256 over the sorted per-run hashes for each:
 
 ```
-train dataset_sha256 = c3a05a9fc8d9edb56d10f79f87e7b261a602b824ddbd336bc09a86bab809b91e
+train dataset_sha256_parquet_bytes = c3a05a9fc8d9edb56d10f79f87e7b261a602b824ddbd336bc09a86bab809b91e  (environment-specific)
+train dataset_sha256_data          = 92214e3eddb51a65a981ed7022bdd3db816c88ef3698038c16de8359c37db262  (portable)
 ```
+
+Two identities because a Parquet file's bytes depend on the writer: the
+**byte hash** (`trajectory_sha256` per run) is exact but only reproducible
+under the pinned `pyarrow`/`pandas` in `requirements-lock.txt`, while the
+**data hash** (`trajectory_data_sha256`, a SHA over the numeric content at 12
+significant figures) is stable across environments and is the identity to
+cite when comparing datasets built on different machines. Both are computed
+the same order-independent way, so a single differing run changes the
+dataset hash without depending on run order.
 
 Train outcome: **33/110 trips**, all in the three genuinely-runaway severe
 conditions (F1/F2/F4 severe, 10 each) plus the 3 stochastic F3-severe

@@ -1,0 +1,21 @@
+# Exact dependency lock for SafePlant Agent.
+#
+# The numeric results (and therefore trajectory_data_sha256 and the
+# dataset_sha256_data identity) are reproducible under any reasonable
+# versions of these packages. The PARQUET BYTE hashes
+# (trajectory_sha256 / dataset_sha256_parquet_bytes) additionally depend
+# on the exact pyarrow + pandas versions below, which control the on-disk
+# file layout. Install these exact versions to reproduce the byte hashes:
+#
+#     pip install -r requirements-lock.txt
+#
+# Captured on Python 3.12.3 (Linux x86_64).
+# python_requires: >=3.12
+
+numpy==2.4.4
+scipy==1.17.1
+pandas==3.0.2
+pyyaml==6.0.3
+pyarrow==25.0.0
+matplotlib==3.10.8
+pytest==9.1.1
