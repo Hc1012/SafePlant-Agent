@@ -141,3 +141,28 @@ def save_bundle(b: PromptBundle, path: str | Path) -> None:
         "fewshot": b.fewshot, "schema": b.schema, "schema_name": b.schema_name,
         "schema_description": b.schema_description, "settings": b.settings,
         "bundle_hash": b.bundle_hash}, indent=2))
+
+
+def _hash_of(b: PromptBundle) -> str:
+    payload = {"base_system": b.base_system, "residual_addendum": b.residual_addendum,
+               "fewshot": b.fewshot, "schema": b.schema, "schema_name": b.schema_name,
+               "settings": b.settings}
+    return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+
+
+def load_bundle(path: str | Path) -> PromptBundle:
+    """Load a FROZEN bundle and verify its recorded hash matches its content.
+    This is the freeze-integrity check: validation must run against the exact
+    frozen artifact, so a tampered bundle is rejected (WEEK5_SPEC §3)."""
+    d = json.loads(Path(path).read_text())
+    b = PromptBundle(
+        base_system=d["base_system"], residual_addendum=d["residual_addendum"],
+        fewshot=d["fewshot"], schema=d["schema"], schema_name=d["schema_name"],
+        schema_description=d["schema_description"], settings=d["settings"],
+        bundle_hash=d["bundle_hash"])
+    recomputed = _hash_of(b)
+    if recomputed != b.bundle_hash:
+        raise ValueError(
+            f"frozen bundle hash mismatch: recorded {b.bundle_hash[:12]} != "
+            f"recomputed {recomputed[:12]} — bundle was modified after freeze")
+    return b

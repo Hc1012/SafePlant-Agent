@@ -63,3 +63,16 @@ def test_harness_reuse_f4_severe_absent():
     W = extract_windows(ROOT)
     assert "f4_supply_severe" in not_scorable_conditions(W)
     assert not any(w.condition == "f4_supply_severe" for w in W)
+
+
+@needs_data
+def test_frozen_bundle_load_and_tamper_rejection(tmp_path):
+    from safeplant.llm_diagnose.bundle import build_bundle, save_bundle, load_bundle
+    import json
+    b = build_bundle(ROOT)
+    p = tmp_path / "bundle.json"; save_bundle(b, p)
+    assert load_bundle(p).bundle_hash == b.bundle_hash        # round-trip verifies
+    d = json.loads(p.read_text()); d["base_system"] += " tampered"
+    (tmp_path / "t.json").write_text(json.dumps(d))
+    with pytest.raises(ValueError):                            # freeze-integrity guard
+        load_bundle(tmp_path / "t.json")
