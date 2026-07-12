@@ -43,22 +43,24 @@ the pattern matches a fault signature below.
 
 Conditions:
 - nominal: healthy operation (possibly with benign feed wander). Signals stay \
-near setpoint; residuals stay near zero.
+near setpoint and steady.
 - F1 (temperature-sensor drift): the reactor temperature sensor develops a \
 growing bias, so the controller acts on a wrong reading. The measured \
 temperature may look calm or show a modest sustained trend; severe cases push \
 the true reactor toward runaway.
 - F2 (heat-transfer fouling): the jacket fouls, so the controller must command \
 progressively MORE coolant to reject the same heat. Signature: coolant command \
-and delivered flow trend upward over the window while temperature holds near \
-setpoint; energy-balance residuals grow.
+and measured coolant flow trend upward over the window while temperature holds \
+near setpoint.
 - F3 (valve stiction): the coolant valve sticks, so the commanded flow and the \
-delivered flow decouple. Signature: the actuator residual (command minus \
-delivered flow) is elevated or erratic; severe lockup leaves delivered flow \
-nearly constant while the command moves, and temperature variability rises.
-- F4 (coolant-supply loss): available coolant drops, so delivered flow is capped \
-below the command. Signature: the actuator residual is elevated (command exceeds \
-delivered flow) with delivered flow clipped.
+measured coolant flow decouple. Signature: a mismatch between commanded flow and \
+measured coolant flow (an elevated or erratic gap between the two); severe \
+lockup leaves the measured flow nearly constant while the command moves, and \
+temperature variability rises.
+- F4 (coolant-supply loss): available coolant drops, so the measured coolant \
+flow is capped below the command. Signature: a sustained mismatch with the \
+command ABOVE the measured coolant flow (the measured flow clipped below what \
+is commanded).
 - F5 (analyser freeze): the composition analyser holds its last value, so the \
 reactor-concentration signal is essentially CONSTANT (near-zero standard \
 deviation) even as other signals move.
@@ -70,9 +72,9 @@ particular window; sustained high coolant demand, a colder jacket, and \
 temperature held near setpoint can still indicate fouling even when the local \
 slope is downward. Conversely, an upward coolant slope ALONE is not sufficient \
 for F2, because benign feed confounders can produce it.
-- The coolant-flow readback is very noisy, so a large spread (standard deviation \
-or max value) in the flow signal ALONE does not justify F3 or F4. Prioritise a \
-persistent offset or trend and physical consistency across signals.
+- The coolant-flow readback is very noisy, so a large standard deviation in the \
+flow signal ALONE does not justify F3 or F4. Prioritise a persistent offset or \
+trend and physical consistency across signals.
 - Severe F3 valve lockup or quench can appear as the controller command and \
 delivered flow becoming almost CONSTANT while reactor temperature and \
 concentration are far from their targets. Classify that pattern as F3, not F1.
