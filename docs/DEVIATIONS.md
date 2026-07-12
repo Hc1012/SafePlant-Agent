@@ -245,3 +245,31 @@ labelled window is trivial once a variance feature — which the Week-3 detector
 did not use — is available. Registered because it means an F5 "diagnosis win"
 must be reported as the trivial variance-collapse result it is, not as evidence
 that the harness is strong on observability faults.
+
+## D15 — Predicted "LLM competitive with classical" REFUTED (clearly below)
+
+The Week-5 pre-registered prediction was that the LLM would be "competitive but
+not clearly better" than the classical baseline on macro-F1. Measured: LLM
+raw+residual 0.5946 vs random-forest raw+residual 0.706 — a −0.111 gap, which
+is not competitive. The gap is concentrated in the mild actuator faults (F3
+mild recall 0.0, F4 mild 0.083, vs classical ~0.31 on both), where the LLM's
+dev-derived caution rules fold ambiguous actuator evidence into nominal; the
+LLM meanwhile beats the classical models on confounder robustness (nominal
+recall 0.847 vs 0.72) and matches RF on F1 severe once residuals are present.
+Registered as refuted rather than reframed: on the pooled headline number the
+classical baseline remains the stronger diagnoser, and the Week-6 agent design
+takes this into account (the gate's diagnosis input is the classical model, not
+the LLM).
+
+## D16 — Frozen bundle finalized locally before freeze; repo generator synced after
+
+Process-transparency record. The bundle actually frozen and validated
+(`0b19437b…`) contains a terminology consistency fix in interpretation rules 1
+and 3 ("delivered flow" → "measured coolant flow") that was offered in review,
+applied locally by the operator BEFORE freezing, and therefore not yet in the
+repo's committed generator (which stood at `f4012ed5…`). After validation, the
+repo generator was synced to the frozen artifact and verified to regenerate
+`0b19437b…` byte-exactly (field-by-field diff confirmed rules 1/3 wording was
+the only difference; all six few-shot texts identical). No post-freeze prompt
+change occurred: validation ran exactly once against the frozen artifact, and
+the sync is documentation catching up to the authority, not the reverse.

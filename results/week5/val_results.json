@@ -1,0 +1,286 @@
+{
+  "results": [
+    {
+      "condition": "raw",
+      "split": "val",
+      "n_windows": 320,
+      "macro_f1": 0.4733,
+      "per_class_recall": {
+        "nominal": 0.833,
+        "F1": 0.319,
+        "F2": 0.333,
+        "F3": 0.319,
+        "F4": 0.056,
+        "F5": 1.0
+      },
+      "per_severity_recall": {
+        "F1_mild": {
+          "n": 36,
+          "recall": 0.389
+        },
+        "F1_severe": {
+          "n": 11,
+          "recall": 0.091
+        },
+        "F2_mild": {
+          "n": 36,
+          "recall": 0.278
+        },
+        "F2_severe": {
+          "n": 6,
+          "recall": 0.667
+        },
+        "F3_mild": {
+          "n": 36,
+          "recall": 0.083
+        },
+        "F3_severe": {
+          "n": 33,
+          "recall": 0.576
+        },
+        "F4_mild": {
+          "n": 36,
+          "recall": 0.056
+        },
+        "F5_early": {
+          "n": 36,
+          "recall": 1.0
+        },
+        "F5_late": {
+          "n": 18,
+          "recall": 1.0
+        }
+      },
+      "confusion": [
+        [
+          60,
+          0,
+          6,
+          4,
+          2,
+          0,
+          0
+        ],
+        [
+          15,
+          15,
+          7,
+          5,
+          4,
+          1,
+          0
+        ],
+        [
+          25,
+          0,
+          14,
+          2,
+          1,
+          0,
+          0
+        ],
+        [
+          41,
+          0,
+          3,
+          22,
+          3,
+          0,
+          0
+        ],
+        [
+          23,
+          0,
+          3,
+          8,
+          2,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          54,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "n_failures": 0,
+      "usage_totals": {
+        "input_tokens": 144757,
+        "cache_creation_input_tokens": 3035,
+        "cache_read_input_tokens": 968165,
+        "output_tokens": 69946
+      },
+      "bundle_hash": "0b19437bc9c6f9183a696974836449910fe137494fae1077bd18b4d0a33aef90",
+      "classes": [
+        "nominal",
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5"
+      ]
+    },
+    {
+      "condition": "raw+residual",
+      "split": "val",
+      "n_windows": 320,
+      "macro_f1": 0.5946,
+      "per_class_recall": {
+        "nominal": 0.847,
+        "F1": 0.83,
+        "F2": 0.667,
+        "F3": 0.246,
+        "F4": 0.083,
+        "F5": 1.0
+      },
+      "per_severity_recall": {
+        "F1_mild": {
+          "n": 36,
+          "recall": 0.917
+        },
+        "F1_severe": {
+          "n": 11,
+          "recall": 0.545
+        },
+        "F2_mild": {
+          "n": 36,
+          "recall": 0.639
+        },
+        "F2_severe": {
+          "n": 6,
+          "recall": 0.833
+        },
+        "F3_mild": {
+          "n": 36,
+          "recall": 0.0
+        },
+        "F3_severe": {
+          "n": 33,
+          "recall": 0.515
+        },
+        "F4_mild": {
+          "n": 36,
+          "recall": 0.083
+        },
+        "F5_early": {
+          "n": 36,
+          "recall": 1.0
+        },
+        "F5_late": {
+          "n": 18,
+          "recall": 1.0
+        }
+      },
+      "confusion": [
+        [
+          61,
+          1,
+          8,
+          1,
+          1,
+          0,
+          0
+        ],
+        [
+          5,
+          39,
+          3,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          13,
+          1,
+          28,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          43,
+          0,
+          7,
+          17,
+          2,
+          0,
+          0
+        ],
+        [
+          28,
+          2,
+          2,
+          1,
+          3,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          54,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "n_failures": 0,
+      "usage_totals": {
+        "input_tokens": 219213,
+        "cache_creation_input_tokens": 4737,
+        "cache_read_input_tokens": 1511103,
+        "output_tokens": 94972
+      },
+      "bundle_hash": "0b19437bc9c6f9183a696974836449910fe137494fae1077bd18b4d0a33aef90",
+      "classes": [
+        "nominal",
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5"
+      ]
+    }
+  ],
+  "results_sha256": "e5d7b0b856d785f331a85c8226f75a2f147eb3f0112bc716e463e1a6f32a19b5",
+  "usage_totals_all_conditions": {
+    "input_tokens": 363970,
+    "cache_creation_input_tokens": 7772,
+    "cache_read_input_tokens": 2479268,
+    "output_tokens": 164918
+  },
+  "classical_baseline": {
+    "logreg_raw": 0.684,
+    "logreg_raw+residual": 0.702,
+    "rf_raw": 0.652,
+    "rf_raw+residual": 0.706
+  },
+  "not_scorable": [
+    "f4_supply_severe"
+  ]
+}

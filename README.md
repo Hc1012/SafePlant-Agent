@@ -9,10 +9,11 @@ counterfactual simulator rollout before execution, with a hard safety
 interlock underneath — and an ablation answering one question: do physics
 residuals actually improve LLM fault diagnosis over raw sensor windows?
 
-**Status: Week 4 complete** — the diagnosis layer: window-level classical
-classifiers ({nominal, F1–F5}) with a raw-vs-raw+residual ablation, validated on
-the train split. Still no LLM (it enters this frozen harness in Week 5), no
-dashboard, by design (see the specs in `docs/`).
+**Status: Week 5 complete** — LLM diagnosis (`claude-sonnet-5`, structured
+outputs, frozen prompt bundle) validated once in the frozen Week-4 harness,
+with the full response cache committed as the reproducibility anchor
+(`results/week5/`). No agent, no dashboard yet, by design (see the specs in
+`docs/`).
 
 ![Headline: sensor drift defeats the screen, not the interlock](docs/figures/headline_sensor_drift.png)
 
@@ -38,6 +39,8 @@ python scripts/generate_dataset.py --split train   # 110-run labelled dataset
 python scripts/run_detection.py                   # detection benchmark (Part A+B+C)
 python scripts/run_diagnosis.py                   # diagnosis: support table + ablation
 python scripts/make_week4_figure.py               # diagnosis ablation + per-severity recall
+python scripts/develop_llm_prompt.py              # LLM: build/freeze bundle + plan (API only with --confirm)
+python scripts/run_llm_diagnosis.py               # LLM: the single validation pass (needs API key)
 python scripts/run_scenario.py configs/scenarios/faults/f1_drift_severe.yaml
 ```
 
@@ -105,6 +108,25 @@ The dataset is 110 runs (11 conditions × 10 seeds), every mild fault a clean
 3/10. The **train/eval seed split (0–9 / 100–109) is fixed before any
 detector exists** — no detector, in any week, is tuned on eval seeds.
 
+## What week 5 found
+
+The LLM (`claude-sonnet-5`, forced structured outputs, a frozen six-example
+prompt bundle developed only on seeds 0–6) was dropped into the frozen Week-4
+harness and validated exactly once on seeds 7–9: 640 calls, zero failures.
+Two findings that cut in opposite directions. **(1)** The LLM lands clearly
+below the classical baseline on pooled macro-F1 — 0.595 vs the random forest's
+0.706 — with the gap concentrated in the mild actuator faults, which the
+cautious prompt folds into nominal (F3 mild recall 0.0). **(2)** Physics
+residuals help the LLM far more than they helped the classical models: +0.121
+macro-F1 (2.2× the RF's gain, 7× the logistic regression's), rescuing the
+dangerous F1-severe case from 0.091 to 0.545, and the LLM is meaningfully more
+confounder-robust than the classical models (nominal recall 0.847 vs 0.72).
+The frozen bundle, the full 640-response cache, and the validation results are
+committed in `results/week5/`; offline re-scoring from the cache reproduces
+every number and the results hash (asserted in tests). Full analysis:
+`docs/DESIGN.md` §§21–23; refuted predictions and process notes in
+`docs/DEVIATIONS.md` (D15–D16).
+
 ## What week 4 found
 
 Detection answers "is something wrong"; diagnosis answers "which fault". A
@@ -170,12 +192,14 @@ safeplant/run/      scenario runner: parquet log + provenance manifest
 safeplant/faults/   three-hook fault interface + F1–F5 library + registry
 safeplant/detect/   MSPC baseline (PCA/T²/SPE) + physics residuals + benchmark
 safeplant/diagnose/ honest windowing + feature blocks + classical classifiers
+safeplant/llm_diagnose/ renderer, schema, frozen bundle, cache, client, scorer
+results/week5/      FROZEN: bundle, 640-response cache, validation results
 safeplant/sim/      sensors, integrator (fault-aware), confounder scheduler
 scripts/            day-1 gate, figures, margin + confounder calibration,
                     dataset generator, detection benchmark, diagnosis harness, CLI
 configs/scenarios/faults/   the 11-condition fault matrix (+ nominal)
 configs/confounders.yaml     calibrated benign-disturbance bounds (locked)
-tests/              60 tests (14 wk-1 + 13 wk-2 + 22 wk-3 + 11 wk-4; integration tests skip w/o dataset)
+tests/              84 tests (14 wk-1 + 13 wk-2 + 22 wk-3 + 11 wk-4 + 24 wk-5; integration tests skip w/o dataset)
 docs/               WEEK1–4_SPEC.md, DESIGN.md, DEVIATIONS.md, figures
 ```
 

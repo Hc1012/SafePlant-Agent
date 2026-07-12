@@ -67,7 +67,7 @@ deviation) even as other signals move.
 
 Interpretation rules (apply to every window):
 - A five-minute window is LOCAL. Do not rule out F2 merely because the coolant \
-command and delivered flow have a downward (negative) slope during this \
+command and measured coolant flow have a downward (negative) slope during this \
 particular window; sustained high coolant demand, a colder jacket, and \
 temperature held near setpoint can still indicate fouling even when the local \
 slope is downward. Conversely, an upward coolant slope ALONE is not sufficient \
@@ -76,7 +76,7 @@ for F2, because benign feed confounders can produce it.
 flow signal ALONE does not justify F3 or F4. Prioritise a persistent offset or \
 trend and physical consistency across signals.
 - Severe F3 valve lockup or quench can appear as the controller command and \
-delivered flow becoming almost CONSTANT while reactor temperature and \
+measured coolant flow becoming almost CONSTANT while reactor temperature and \
 concentration are far from their targets. Classify that pattern as F3, not F1.
 - F1 sensor drift does not require the measured temperature itself to visibly \
 drift within a window. The controller can hold the faulty reading near setpoint \

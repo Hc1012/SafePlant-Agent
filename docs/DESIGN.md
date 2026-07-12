@@ -593,3 +593,109 @@ The through-line for Week 5: the LLM enters this exact frozen harness (same
 windows, same splits, same raw+residual ablation), and must be read on the same
 honest terms — per-severity, F4-severe unscorable, and confounder-robustness on
 the nominal class — never on a pooled headline number.
+
+---
+
+# Week 5 — LLM diagnosis in the frozen harness: validated, and honestly below the classical baseline
+
+Week 5 dropped `claude-sonnet-5` into the frozen Week-4 harness — same windows,
+same 0–6/7–9 split, same raw vs raw+residual ablation, per-severity reporting,
+F4 severe not scorable, eval sealed. The prompt bundle (system prompt with
+fault signatures and interpretation rules, six few-shot examples one-per-class
+from seeds 0–6, structured-output schema, model settings — no temperature
+parameter, thinking disabled, max_tokens 1024) was treated as a fitted
+component: iterated on the 72-window dev subset of seeds 0–6 through four
+versions (hashes `3a55d7ab → 22f16ac4 → f4012ed5 → 0b19437b`), then FROZEN at
+`0b19437b…` and validated on seeds 7–9 exactly once. 640 calls (320 windows ×
+2 conditions), **zero failures** — the refusal/truncation/invalid-class policy
+never fired. Responses were served with 5-minute ephemeral prompt caching on
+the tools+system prefix and are committed as the reproducibility anchor
+(`results/week5/cache_val.jsonl`).
+
+## 21. The headline: LLM vs classical, and the residual ablation
+
+| condition | LLM (sonnet-5) | logreg | random forest |
+|-----------|:---:|:---:|:---:|
+| raw | 0.4733 | 0.684 | 0.652 |
+| raw+residual | **0.5946** | 0.702 | **0.706** |
+| residual delta | **+0.1213** | +0.017 | +0.054 |
+
+Two findings, and they cut in opposite directions:
+
+**The LLM is clearly below the classical baseline on pooled macro-F1** — 0.595
+vs 0.706, a −0.111 gap. The pre-registered prediction was "competitive but not
+clearly better"; the measured result is *not competitive* on the headline
+number, and this is registered as a refuted prediction (DEVIATIONS D15). The
+gap is concentrated in the mild actuator faults (below).
+
+**Physics residuals help the LLM far more than they helped the classical
+models** — +0.121 macro-F1, 2.2× the random forest's gain and 7× the logistic
+regression's. This is the project's central question answered for an LLM
+diagnoser: model-grounded residuals are *more* valuable to the LLM than to
+classical classifiers, plausibly because the LLM can reason over "balance
+violated / balance consistent" statements directly where the classical models
+must relearn that structure from features. The starkest case: **F1 severe —
+the dangerous runaway case — goes from 0.091 (raw) to 0.545 (raw+residual)**,
+matching the RF's 0.55. The residuals rescued exactly the case that matters.
+
+## 22. Per-class truth: where the LLM wins, and where it collapses
+
+Validation recall (raw → raw+residual):
+
+| class | raw | raw+res | RF raw+res | note |
+|-------|:---:|:---:|:---:|------|
+| nominal | 0.833 | **0.847** | 0.72 | LLM clearly more confounder-robust |
+| F1 | 0.319 | **0.830** | 0.851 | mild 0.92; severe 0.091→0.545 |
+| F2 | 0.333 | 0.667 | 0.762 | severe 0.667→0.833 |
+| F3 | 0.319 | **0.246** | 0.522 | **declined with residuals**; mild 0.083→**0.0** |
+| F4 | 0.056 | 0.083 | 0.306 | essentially undiagnosed (mild only) |
+| F5 | 1.000 | 1.000 | 1.000 | trivial for everyone (frozen-sensor variance) |
+
+**The LLM's genuine win is confounder robustness.** Nominal recall 0.847 vs
+the classical 0.72 — the LLM calls benign confounder windows "fault" roughly
+half as often as the RF does (11/72 vs ~20/72). For a monitoring layer whose
+false alarms carry real cost, that margin matters, and it confirms the
+pre-registered prediction that explicit "benign confounders exist" prompting
+would beat implicit learning.
+
+**The LLM's collapse is the mild actuator faults, and residuals made F3
+worse.** In the raw+residual condition, 43/69 F3 windows and 28/36 F4 windows
+were called nominal; F3 mild recall is exactly 0.0. F3 overall *declined* with
+residuals (0.319 → 0.246) — the one per-class regression inside the overall
++0.121 gain. The plausible mechanism (unverifiable without another validation
+pass, which the freeze forbids): the dev-derived caution rules ("a large flow
+standard deviation ALONE does not justify F3/F4") plus the honest fact that the
+actuator residual is noise-dominated for mild faults pushed the model to fold
+ambiguous actuator evidence into nominal. That trade bought the excellent
+nominal robustness at the price of mild-actuator recall. This is consistent
+with the pre-flagged representation limit: the feature blocks carry no valve
+position or clipping fraction, and classical models also sit near 0.31 on
+these classes. The difference is the classical models still *guess* F3/F4
+sometimes; the cautious LLM defaults to nominal.
+
+## 23. Predictions, reproducibility, and cost
+
+Pre-registered predictions: "LLM competitive but not clearly better" —
+**REFUTED**, clearly below (D15). "F5 trivial for the LLM too" — CONFIRMED
+(1.0 everywhere). "F1 severe uncertain" — resolved: residuals rescue it to
+parity with RF. "Residuals help the LLM at least as much as classical" —
+**CONFIRMED, strongly** (+0.121 vs +0.054). "LLM confounder robustness ≥
+classical 0.72 nominal recall" — **CONFIRMED** (0.847).
+
+**Reproducibility, stated honestly.** The LLM condition is not bit-reproducible
+across API calls. The committed anchor is `results/week5/`: the frozen bundle
+(`bundle_frozen.json`, hash `0b19437b…`), the full response cache
+(`cache_val.jsonl`, 640 records with requested+returned model IDs, all
+settings, raw responses, and per-call token usage), and `val_results.json`.
+Offline re-scoring from the cache — no API — reproduces every metric and the
+results hash `e5d7b0b8…` exactly (asserted by
+`tests/test_week5_artifacts.py`), and the committed generator rebuilds the
+frozen bundle byte-exactly from the dataset. Anyone with the repo can audit
+every one of the 640 diagnoses.
+
+**Token accounting.** Validation totals: 363,970 uncached input +
+7,772 cache-write + 2,479,268 cache-read + 164,918 output tokens. Prompt
+caching served ~87% of prefix tokens from cache; at standard rate ratios
+(cache-read ≈ 0.1× input, cache-write ≈ 1.25×) the effective input cost was
+~0.62M token-equivalents instead of ~2.85M — roughly a 78% input-cost
+reduction. Exact spend depends on current claude-sonnet-5 pricing.

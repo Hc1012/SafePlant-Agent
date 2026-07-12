@@ -1,0 +1,81 @@
+{
+  "base_system": "You are a process-safety diagnostic assistant for a continuous stirred-tank reactor (CSTR) running an exothermic reaction under cascade temperature control. Coolant flows through a jacket; a controller adjusts the coolant flow to hold the reactor near 350 K with reactor concentration near 0.5 mol/L.\n\nYou are given a 5-minute window of operating data (summary statistics per signal) and must report the single most likely condition. Benign disturbances are normal: the feed composition and feed temperature wander within safe bounds (confounders). Do NOT diagnose a fault merely because signals move \u2014 only when the pattern matches a fault signature below.\n\nConditions:\n- nominal: healthy operation (possibly with benign feed wander). Signals stay near setpoint and steady.\n- F1 (temperature-sensor drift): the reactor temperature sensor develops a growing bias, so the controller acts on a wrong reading. The measured temperature may look calm or show a modest sustained trend; severe cases push the true reactor toward runaway.\n- F2 (heat-transfer fouling): the jacket fouls, so the controller must command progressively MORE coolant to reject the same heat. Signature: coolant command and measured coolant flow trend upward over the window while temperature holds near setpoint.\n- F3 (valve stiction): the coolant valve sticks, so the commanded flow and the measured coolant flow decouple. Signature: a mismatch between commanded flow and measured coolant flow (an elevated or erratic gap between the two); severe lockup leaves the measured flow nearly constant while the command moves, and temperature variability rises.\n- F4 (coolant-supply loss): available coolant drops, so the measured coolant flow is capped below the command. Signature: a sustained mismatch with the command ABOVE the measured coolant flow (the measured flow clipped below what is commanded).\n- F5 (analyser freeze): the composition analyser holds its last value, so the reactor-concentration signal is essentially CONSTANT (near-zero standard deviation) even as other signals move.\n\nInterpretation rules (apply to every window):\n- A five-minute window is LOCAL. Do not rule out F2 merely because the coolant command and measured coolant flow have a downward (negative) slope during this particular window; sustained high coolant demand, a colder jacket, and temperature held near setpoint can still indicate fouling even when the local slope is downward. Conversely, an upward coolant slope ALONE is not sufficient for F2, because benign feed confounders can produce it.\n- The coolant-flow readback is very noisy, so a large standard deviation in the flow signal ALONE does not justify F3 or F4. Prioritise a persistent offset or trend and physical consistency across signals.\n- Severe F3 valve lockup or quench can appear as the controller command and measured coolant flow becoming almost CONSTANT while reactor temperature and concentration are far from their targets. Classify that pattern as F3, not F1.\n- F1 sensor drift does not require the measured temperature itself to visibly drift within a window. The controller can hold the faulty reading near setpoint while concentration, jacket behaviour, and coolant demand become physically inconsistent. Do not classify such a window as F2 solely because coolant demand rises.\n\nReport exactly one condition using the provided structured-output tool.",
+  "residual_addendum": "\n\nThis window also includes PHYSICS RESIDUALS: the difference between each measurement and a one-step-ahead prediction from a first-principles model of the reactor. In healthy operation every residual stays near zero. Use them as evidence, with care:\n- A positive or growing reactor- or jacket-energy-balance residual supports F2 (fouling), and can indicate fouling together with sustained high coolant demand and a colder jacket even when the local coolant slope is downward.\n- A large actuator-residual standard deviation or max-absolute value ALSO occurs in nominal operation because the flow readback is noisy, so it must NOT alone justify F3 or F4; require a persistent offset or trend.\n- A mass-balance residual that departs from zero while the concentration is frozen supports F5.\n- For F1, the balance residuals can become physically inconsistent while the measured temperature looks steady near setpoint.",
+  "fewshot": [
+    {
+      "window_id": "nominal_confounded__s2-10e196e0#450",
+      "gold": "nominal",
+      "raw_text": "5-minute operating window (50 samples at 6 s). Per-signal summary:\n- Reactor concentration C_A [mol/L]: mean 0.4973, std 0.005027, trend 0.001194/min\n- Reactor temperature T [K]: mean 350.1, std 0.6239, trend 0.00504/min\n- Jacket temperature T_j [K]: mean 300, std 2.328, trend 0.0519/min\n- Controller coolant command u_cmd [L/min]: mean 63.55, std 46.68, trend 0.4295/min\n- Measured coolant flow q_c [L/min]: mean 63.3, std 46.27, trend -0.3908/min",
+      "both_text": "5-minute operating window (50 samples at 6 s). Per-signal summary:\n- Reactor concentration C_A [mol/L]: mean 0.4973, std 0.005027, trend 0.001194/min\n- Reactor temperature T [K]: mean 350.1, std 0.6239, trend 0.00504/min\n- Jacket temperature T_j [K]: mean 300, std 2.328, trend 0.0519/min\n- Controller coolant command u_cmd [L/min]: mean 63.55, std 46.68, trend 0.4295/min\n- Measured coolant flow q_c [L/min]: mean 63.3, std 46.27, trend -0.3908/min\n\nPhysics residuals (measurement minus one-step first-principles prediction; ~0 in healthy operation):\n- Mass-balance residual (C_A): mean -9.601e-05, std 0.002933, trend -3.184e-05/min, max|.| 0.01042\n- Reactor energy-balance residual (T): mean 0.001697, std 0.6336, trend -0.02728/min, max|.| 1.82\n- Jacket energy-balance residual (T_j): mean -0.3012, std 2.385, trend -0.01616/min, max|.| 7.828\n- Actuator residual (command minus delivered flow): mean 0.2465, std 53.29, trend 0.8203/min, max|.| 146.1"
+    },
+    {
+      "window_id": "f1_drift_mild__s0-a77a412d#800",
+      "gold": "F1",
+      "raw_text": "5-minute operating window (50 samples at 6 s). Per-signal summary:\n- Reactor concentration C_A [mol/L]: mean 0.5822, std 0.008092, trend 0.002089/min\n- Reactor temperature T [K]: mean 349.7, std 0.5546, trend -0.0219/min\n- Jacket temperature T_j [K]: mean 301.6, std 2.255, trend 0.0824/min\n- Controller coolant command u_cmd [L/min]: mean 45.78, std 48.46, trend 0.4311/min\n- Measured coolant flow q_c [L/min]: mean 45.66, std 48.16, trend 0.3616/min",
+      "both_text": "5-minute operating window (50 samples at 6 s). Per-signal summary:\n- Reactor concentration C_A [mol/L]: mean 0.5822, std 0.008092, trend 0.002089/min\n- Reactor temperature T [K]: mean 349.7, std 0.5546, trend -0.0219/min\n- Jacket temperature T_j [K]: mean 301.6, std 2.255, trend 0.0824/min\n- Controller coolant command u_cmd [L/min]: mean 45.78, std 48.46, trend 0.4311/min\n- Measured coolant flow q_c [L/min]: mean 45.66, std 48.16, trend 0.3616/min\n\nPhysics residuals (measurement minus one-step first-principles prediction; ~0 in healthy operation):\n- Mass-balance residual (C_A): mean 0.01838, std 0.004524, trend 0.0003428/min, max|.| 0.03509\n- Reactor energy-balance residual (T): mean -2.436, std 0.9384, trend -0.03093/min, max|.| 4.868\n- Jacket energy-balance residual (T_j): mean -0.6933, std 3.392, trend -0.006071/min, max|.| 11.09\n- Actuator residual (command minus delivered flow): mean 0.1227, std 68.6, trend 0.06942/min, max|.| 193.8"
+    },
+    {
+      "window_id": "f2_fouling_mild__s3-51934cb1#750",
+      "gold": "F2",
+      "raw_text": "5-minute operating window (50 samples at 6 s). Per-signal summary:\n- Reactor concentration C_A [mol/L]: mean 0.4891, std 0.007331, trend -0.002189/min\n- Reactor temperature T [K]: mean 350.1, std 0.7392, trend 0.06808/min\n- Jacket temperature T_j [K]: mean 298.4, std 2.252, trend -0.2043/min\n- Controller coolant command u_cmd [L/min]: mean 77.57, std 51.65, trend 0.718/min\n- Measured coolant flow q_c [L/min]: mean 77.04, std 51.66, trend 1.787/min",
+      "both_text": "5-minute operating window (50 samples at 6 s). Per-signal summary:\n- Reactor concentration C_A [mol/L]: mean 0.4891, std 0.007331, trend -0.002189/min\n- Reactor temperature T [K]: mean 350.1, std 0.7392, trend 0.06808/min\n- Jacket temperature T_j [K]: mean 298.4, std 2.252, trend -0.2043/min\n- Controller coolant command u_cmd [L/min]: mean 77.57, std 51.65, trend 0.718/min\n- Measured coolant flow q_c [L/min]: mean 77.04, std 51.66, trend 1.787/min\n\nPhysics residuals (measurement minus one-step first-principles prediction; ~0 in healthy operation):\n- Mass-balance residual (C_A): mean -0.002652, std 0.003921, trend -0.0002594/min, max|.| 0.01838\n- Reactor energy-balance residual (T): mean 0.6004, std 0.6968, trend 0.07447/min, max|.| 2.024\n- Jacket energy-balance residual (T_j): mean -0.3281, std 2.008, trend -0.03039/min, max|.| 6.273\n- Actuator residual (command minus delivered flow): mean 0.5302, std 55.73, trend -1.069/min, max|.| 143.1"
+    },
+    {
+      "window_id": "f3_stiction_severe__s1-c1b1e545#1000",
+      "gold": "F3",
+      "raw_text": "5-minute operating window (50 samples at 6 s). Per-signal summary:\n- Reactor concentration C_A [mol/L]: mean 0.9075, std 0.008974, trend -0.005021/min\n- Reactor temperature T [K]: mean 320.4, std 0.2353, trend -0.01411/min\n- Jacket temperature T_j [K]: mean 297.2, std 0.2712, trend 0.008283/min\n- Controller coolant command u_cmd [L/min]: mean 38.68, std 7.105e-15, trend 0/min\n- Measured coolant flow q_c [L/min]: mean 38.68, std 0.4092, trend -0.006254/min",
+      "both_text": "5-minute operating window (50 samples at 6 s). Per-signal summary:\n- Reactor concentration C_A [mol/L]: mean 0.9075, std 0.008974, trend -0.005021/min\n- Reactor temperature T [K]: mean 320.4, std 0.2353, trend -0.01411/min\n- Jacket temperature T_j [K]: mean 297.2, std 0.2712, trend 0.008283/min\n- Controller coolant command u_cmd [L/min]: mean 38.68, std 7.105e-15, trend 0/min\n- Measured coolant flow q_c [L/min]: mean 38.68, std 0.4092, trend -0.006254/min\n\nPhysics residuals (measurement minus one-step first-principles prediction; ~0 in healthy operation):\n- Mass-balance residual (C_A): mean -0.0005212, std 0.003662, trend -0.000785/min, max|.| 0.0163\n- Reactor energy-balance residual (T): mean 0.009848, std 0.3004, trend -0.001803/min, max|.| 0.7498\n- Jacket energy-balance residual (T_j): mean 0.007163, std 0.4067, trend 0.004994/min, max|.| 1.061\n- Actuator residual (command minus delivered flow): mean 0.001326, std 0.4092, trend 0.006254/min, max|.| 1.029"
+    },
+    {
+      "window_id": "f4_supply_mild__s6-5c664801#1050",
+      "gold": "F4",
+      "raw_text": "5-minute operating window (50 samples at 6 s). Per-signal summary:\n- Reactor concentration C_A [mol/L]: mean 0.5006, std 0.008179, trend -0.001934/min\n- Reactor temperature T [K]: mean 349.9, std 0.6345, trend -0.0313/min\n- Jacket temperature T_j [K]: mean 300, std 2.286, trend -0.06033/min\n- Controller coolant command u_cmd [L/min]: mean 61.38, std 49.79, trend -0.1051/min\n- Measured coolant flow q_c [L/min]: mean 62.44, std 47.99, trend 0.6596/min",
+      "both_text": "5-minute operating window (50 samples at 6 s). Per-signal summary:\n- Reactor concentration C_A [mol/L]: mean 0.5006, std 0.008179, trend -0.001934/min\n- Reactor temperature T [K]: mean 349.9, std 0.6345, trend -0.0313/min\n- Jacket temperature T_j [K]: mean 300, std 2.286, trend -0.06033/min\n- Controller coolant command u_cmd [L/min]: mean 61.38, std 49.79, trend -0.1051/min\n- Measured coolant flow q_c [L/min]: mean 62.44, std 47.99, trend 0.6596/min\n\nPhysics residuals (measurement minus one-step first-principles prediction; ~0 in healthy operation):\n- Mass-balance residual (C_A): mean -0.0002175, std 0.00491, trend -0.0007316/min, max|.| 0.02305\n- Reactor energy-balance residual (T): mean -0.06135, std 0.7638, trend 0.04617/min, max|.| 1.755\n- Jacket energy-balance residual (T_j): mean -0.2785, std 2.656, trend -0.01013/min, max|.| 8.274\n- Actuator residual (command minus delivered flow): mean -1.053, std 58.54, trend -0.7647/min, max|.| 167.8"
+    },
+    {
+      "window_id": "f5_freeze_early__s6-0d002941#1050",
+      "gold": "F5",
+      "raw_text": "5-minute operating window (50 samples at 6 s). Per-signal summary:\n- Reactor concentration C_A [mol/L]: mean 0.5167, std 1.11e-16, trend 0/min\n- Reactor temperature T [K]: mean 349.9, std 0.6025, trend -0.01084/min\n- Jacket temperature T_j [K]: mean 300, std 2.216, trend -0.08197/min\n- Controller coolant command u_cmd [L/min]: mean 60.61, std 48.38, trend -0.4512/min\n- Measured coolant flow q_c [L/min]: mean 62.24, std 47.74, trend 0.6018/min",
+      "both_text": "5-minute operating window (50 samples at 6 s). Per-signal summary:\n- Reactor concentration C_A [mol/L]: mean 0.5167, std 1.11e-16, trend 0/min\n- Reactor temperature T [K]: mean 349.9, std 0.6025, trend -0.01084/min\n- Jacket temperature T_j [K]: mean 300, std 2.216, trend -0.08197/min\n- Controller coolant command u_cmd [L/min]: mean 60.61, std 48.38, trend -0.4512/min\n- Measured coolant flow q_c [L/min]: mean 62.24, std 47.74, trend 0.6018/min\n\nPhysics residuals (measurement minus one-step first-principles prediction; ~0 in healthy operation):\n- Mass-balance residual (C_A): mean 0.003595, std 0.002228, trend -3.613e-06/min, max|.| 0.008771\n- Reactor energy-balance residual (T): mean -0.4412, std 0.7528, trend 0.0005017/min, max|.| 2.116\n- Jacket energy-balance residual (T_j): mean -0.2946, std 2.731, trend -0.01617/min, max|.| 9.282\n- Actuator residual (command minus delivered flow): mean -1.631, std 59.53, trend -1.053/min, max|.| 167.7"
+    }
+  ],
+  "schema": {
+    "type": "object",
+    "properties": {
+      "fault_class": {
+        "type": "string",
+        "enum": [
+          "nominal",
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5"
+        ]
+      },
+      "confidence": {
+        "type": "number",
+        "minimum": 0.0,
+        "maximum": 1.0
+      },
+      "reason": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "fault_class",
+      "confidence",
+      "reason"
+    ],
+    "additionalProperties": false
+  },
+  "schema_name": "report_fault_diagnosis",
+  "schema_description": "Report the single most likely fault class for the operating window, with a confidence and a brief reason.",
+  "settings": {
+    "model": "claude-sonnet-5",
+    "max_tokens": 1024,
+    "thinking": "disabled",
+    "structured_output": "report_fault_diagnosis"
+  },
+  "bundle_hash": "0b19437bc9c6f9183a696974836449910fe137494fae1077bd18b4d0a33aef90"
+}
