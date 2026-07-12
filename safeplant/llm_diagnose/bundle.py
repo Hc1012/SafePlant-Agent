@@ -63,6 +63,25 @@ delivered flow) with delivered flow clipped.
 reactor-concentration signal is essentially CONSTANT (near-zero standard \
 deviation) even as other signals move.
 
+Interpretation rules (apply to every window):
+- A five-minute window is LOCAL. Do not rule out F2 merely because the coolant \
+command and delivered flow have a downward (negative) slope during this \
+particular window; sustained high coolant demand, a colder jacket, and \
+temperature held near setpoint can still indicate fouling even when the local \
+slope is downward. Conversely, an upward coolant slope ALONE is not sufficient \
+for F2, because benign feed confounders can produce it.
+- The coolant-flow readback is very noisy, so a large spread (standard deviation \
+or max value) in the flow signal ALONE does not justify F3 or F4. Prioritise a \
+persistent offset or trend and physical consistency across signals.
+- Severe F3 valve lockup or quench can appear as the controller command and \
+delivered flow becoming almost CONSTANT while reactor temperature and \
+concentration are far from their targets. Classify that pattern as F3, not F1.
+- F1 sensor drift does not require the measured temperature itself to visibly \
+drift within a window. The controller can hold the faulty reading near setpoint \
+while concentration, jacket behaviour, and coolant demand become physically \
+inconsistent. Do not classify such a window as F2 solely because coolant demand \
+rises.
+
 Report exactly one condition using the provided structured-output tool."""
 
 RESIDUAL_ADDENDUM = """
@@ -70,9 +89,17 @@ RESIDUAL_ADDENDUM = """
 This window also includes PHYSICS RESIDUALS: the difference between each \
 measurement and a one-step-ahead prediction from a first-principles model of the \
 reactor. In healthy operation every residual stays near zero. Use them as \
-direct evidence: a growing reactor/jacket energy-balance residual points to F2 \
-(fouling); a large actuator residual points to F3 or F4; a mass-balance residual \
-that departs from zero while concentration is frozen supports F5."""
+evidence, with care:
+- A positive or growing reactor- or jacket-energy-balance residual supports F2 \
+(fouling), and can indicate fouling together with sustained high coolant demand \
+and a colder jacket even when the local coolant slope is downward.
+- A large actuator-residual standard deviation or max-absolute value ALSO occurs \
+in nominal operation because the flow readback is noisy, so it must NOT alone \
+justify F3 or F4; require a persistent offset or trend.
+- A mass-balance residual that departs from zero while the concentration is \
+frozen supports F5.
+- For F1, the balance residuals can become physically inconsistent while the \
+measured temperature looks steady near setpoint."""
 
 
 @dataclass
