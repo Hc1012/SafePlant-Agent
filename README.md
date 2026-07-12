@@ -9,11 +9,13 @@ counterfactual simulator rollout before execution, with a hard safety
 interlock underneath — and an ablation answering one question: do physics
 residuals actually improve LLM fault diagnosis over raw sensor windows?
 
-**Status: Week 5 complete** — LLM diagnosis (`claude-sonnet-5`, structured
-outputs, frozen prompt bundle) validated once in the frozen Week-4 harness,
-with the full response cache committed as the reproducibility anchor
-(`results/week5/`). No agent, no dashboard yet, by design (see the specs in
-`docs/`).
+**Status: Week 5 complete; Week 6 implementation ready for development** —
+LLM diagnosis (`claude-sonnet-5`, structured outputs, frozen prompt bundle) was
+validated once in the frozen Week-4 harness, with the full response cache
+committed as the reproducibility anchor (`results/week5/`). The Week-6
+simulator-gated action layer, fixed baselines, oracle, audit trail, and
+confirm-gated LLM proposer harness are now implemented; Week-6 LLM development
+and the one validation pass have not yet been run.
 
 ![Headline: sensor drift defeats the screen, not the interlock](docs/figures/headline_sensor_drift.png)
 
@@ -30,7 +32,7 @@ unchanged and still reproduced bit-for-bit (now via the F4 fault class).
 
 ```bash
 pip install -e .          # or: pip install numpy scipy pandas pyyaml matplotlib pyarrow
-pytest                    # 27 tests, ~18 s
+pytest                    # 98 tests (Weeks 1–6 machinery)
 python scripts/day1_verification.py       # steady state, eigenvalues, S-curve (the gate)
 python scripts/make_figures.py            # week-1 headline runs + figure
 python scripts/calibrate_confounders.py   # benign-disturbance survivability sweep
@@ -40,7 +42,11 @@ python scripts/run_detection.py                   # detection benchmark (Part A+
 python scripts/run_diagnosis.py                   # diagnosis: support table + ablation
 python scripts/make_week4_figure.py               # diagnosis ablation + per-severity recall
 python scripts/develop_llm_prompt.py              # LLM: build/freeze bundle + plan (API only with --confirm)
-python scripts/run_llm_diagnosis.py               # LLM: the single validation pass (needs API key)
+python scripts/run_llm_diagnosis.py               # Week 5: single validation pass (already frozen)
+python scripts/build_agent_scenarios.py             # Week 6: first-alarm scenarios (offline)
+python scripts/run_agent_offline.py                 # Week 6: dry plan; add --confirm for baselines/oracle
+python scripts/develop_agent_prompt.py              # Week 6: dry plan; add --confirm for LLM dev
+python scripts/run_agent_eval.py                    # Week 6: dry plan; add --confirm once after freeze
 python scripts/run_scenario.py configs/scenarios/faults/f1_drift_severe.yaml
 ```
 
@@ -107,6 +113,24 @@ The dataset is 110 runs (11 conditions × 10 seeds), every mild fault a clean
 0/10 negative, the runaway severe faults 10/10, and F3 severe a deliberate
 3/10. The **train/eval seed split (0–9 / 100–109) is fixed before any
 detector exists** — no detector, in any week, is tuned on eval seeds.
+
+## Week 6 build status (validation not run)
+
+The action layer now makes the tagline literal. A proposer can return only one
+of eight registered actions. The gate constructs a conservative,
+diagnosis-conditioned hypothesis set, rolls the action through the
+first-principles simulator, applies hard temperature/rate/trip constraints, and
+then approves, falls back, or escalates. The proposer module has no executor or
+plant import; the simulation-only executor rejects any decision not sealed by
+the gate.
+
+The frozen Week-4 RF is the primary diagnosis source. To protect first-alarm
+windows outside its original complete-window support, RF uncertainty and active
+Week-3 detector families augment the hypotheses. RF-supported classes are
+rolled at both severities; detector-only alternatives use mild severity so a
+noisy actuator alarm does not mechanically inject the known-unmitigable F4
+severe case and force universal escalation. Full locked protocol:
+`docs/WEEK6_SPEC.md`.
 
 ## What week 5 found
 

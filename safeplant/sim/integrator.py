@@ -60,7 +60,9 @@ def simulate(p: PlantParams, sim_cfg: dict, sensor_cfg: dict,
              x0: np.ndarray,
              events: list[dict] | None = None,
              seed: int | None = None,
-             fault=None) -> SimResult:
+             fault=None,
+             command_policy=None,
+             q_c0: float | None = None) -> SimResult:
     """Fixed per-step call order (faults/base.py docstring is the contract):
     events -> fault.on_step -> true rate -> sensors ->
     fault.transform_measurement -> controller -> interlock (true state) ->
@@ -78,7 +80,8 @@ def simulate(p: PlantParams, sim_cfg: dict, sensor_cfg: dict,
     sensors = SensorSuite(sensor_cfg, dt, seed=seed)
 
     x = np.array(x0, dtype=float)
-    q_c_applied_prev = controller.u_bias if controller is not None else 0.0
+    q_c_applied_prev = (float(q_c0) if q_c0 is not None else
+                        (controller.u_bias if controller is not None else 0.0))
 
     T_peak_dense, t_peak_dense = float(x0[1]), 0.0
     X = np.empty((n, 3)); DT = np.empty(n)
@@ -123,6 +126,12 @@ def simulate(p: PlantParams, sim_cfg: dict, sensor_cfg: dict,
             u_cmd = controller.step(m["T"], m["T_j"])
         else:
             u_cmd = controller.step(m["T"])
+        # Optional action policy sits on the ordinary control path. The
+        # independent interlock below still has absolute priority, and the
+        # fault actuation hook still applies afterward (so a stuck valve or
+        # supply cap can defeat a manual command exactly as it would in plant).
+        if command_policy is not None:
+            u_cmd = float(command_policy(t, float(u_cmd), dict(m)))
 
         # -- interlock has absolute priority; its trip command bypasses
         # -- the (possibly faulty) control valve: separate SIS path -------
