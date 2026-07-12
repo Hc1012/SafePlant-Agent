@@ -26,12 +26,20 @@ def _windows_for_split(split_root, split):
 
 
 def score_split(split_root, bundle: PromptBundle, condition: str, split: str,
-                cache_path, call_api=True) -> dict:
+                cache_path, call_api=True, window_ids=None) -> dict:
     """Score every window in `split` for `condition`, using the cache first and
-    only calling the API on a miss (if call_api). Returns metrics + provenance."""
+    only calling the API on a miss (if call_api). Returns metrics + provenance.
+
+    window_ids: if given, restrict scoring to that explicit set of window IDs
+    (used ONLY by dev to score a deterministic 72-window subset). When None
+    (validation), ALL windows in the split are scored — validation is unchanged.
+    """
     split_root = Path(split_root)
     cache = ResponseCache(cache_path)
     W = _windows_for_split(split_root, split)
+    if window_ids is not None:
+        keep = set(window_ids)
+        W = [w for w in W if window_id(w) in keep]
     resid_cache: dict = {}
     gold, pred, sev, ftype, statuses = [], [], [], [], []
     usage_totals = {"input_tokens": 0, "cache_creation_input_tokens": 0,
