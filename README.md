@@ -63,9 +63,9 @@ bit-identical trajectory, enforced by test.
 
 ## The plant, briefly
 
-Three-state exothermic CSTR (A → B) with a dynamic cooling jacket:
+Three state exothermic CSTR (A → B) with a dynamic cooling jacket:
 states (C_A, T, T_j), manipulated variable q_c (coolant flow), canonical
-literature reactor parameters plus a constructed-and-verified jacket. The
+literature reactor parameters plus a constructed and verified jacket. The
 design point (0.5 mol/L, 350 K, 300 K at q_c = 59.81 L/min) is an
 **open-loop-unstable saddle** (leading eigenvalue +3.10 /min, doubling time
 13 s) with three coexisting steady states — the controller is load-bearing
