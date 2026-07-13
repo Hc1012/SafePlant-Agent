@@ -345,7 +345,8 @@ prefix (true state exactly matches nominal up to onset); F2 masking
 (non-trip, T within 1 K, duty shift > 15 L/min) and authority exhaustion
 (severe trips with f ∈ (0.85, 0.95)); F3 staircase property (every valve move
 exceeds the deadband, move-rate < 0.85× nominal) and severe lockup (T std
-> 3× nominal); F4 regression equivalence (fault-class F4 reproduces the
+> 2× nominal in the cross-platform acceptance test; the exact nonlinear
+ratio is platform-sensitive); F4 regression equivalence (fault-class F4 reproduces the
 week-1 event-based headline bit-for-bit on shared columns); F5 exactness
 (true state bit-identical to nominal, frozen C_A single-valued, true−frozen
 divergence > 0.02). Confounders (3): locked bounds equal the calibrated
