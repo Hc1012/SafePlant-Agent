@@ -2,24 +2,24 @@
 
 **AI proposes. Physics simulator validates. Safety gate decides.**
 
-A simulator-gated fault-diagnosis and action-selection system for chemical
-process control, built on a first-principles exothermic CSTR with a cooling
+A simulator gated fault diagnosis and action selection system for chemical
+process control, built on a first principles exothermic CSTR with a cooling
 jacket. The project combines classical monitoring, physics residuals, fault
-diagnosis, an LLM proposer, counterfactual simulator rollouts, and an
-independent true-state interlock.
+diagnosis, an LLM proposer, counte factual simulator rollouts, and an
+independent true state interlock.
 
-**Status: complete — final sealed evaluation finished.** The frozen system was
-evaluated once on untouched seeds **100–109**: 110 plant runs, 101 first-alarm
+**Status: complete, final sealed evaluation finished.** The frozen system was
+evaluated once on untouched seeds **100–109**: 110 plant runs, 101 first alarm
 agent scenarios, 149 cached LLM responses, and zero response failures. No
-post-reveal tuning or reruns are permitted. Canonical evidence is under
+post reveal tuning or reruns are permitted. Canonical evidence is under
 `results/final/`; the release summary is in `docs/FINAL_RESULTS.md`.
 
 ![Final sealed evaluation safety comparison](docs/figures/headline_final_eval_safety.png)
 
-The final result is deliberately honest: the simulator gate blocked **31**
+The final result is deliberately honest. The simulator gate blocked **31**
 unsafe first LLM proposals, but the LLM proposer did **not** outperform the
-simple baselines overall. It tied always-continue on safety (**0.6436**), while
-always-max-cool achieved the best safety (**0.6832**) and the fixed rule table
+simple baselines overall. It tied always continue on safety (**0.6436**), while
+always max-cool achieved the best safety (**0.6832**) and the fixed rule table
 the lowest mean regret (**224.26**). The main engineering result is therefore
 not “the LLM won”; it is that simulator gating made proposed actions auditable
 and prevented many unsafe executions, while still exposing model/hypothesis
@@ -57,7 +57,7 @@ python scripts/run_scenario.py configs/scenarios/faults/f1_drift_severe.yaml
 Every run writes `trajectory.parquet`, a provenance `manifest.json` (config
 SHA-256s, seed, git SHA + dirty flag, SHA-256 of the parquet file itself,
 and numpy/scipy/pandas/PyYAML/pyarrow versions), and an
-`envelope_report.json` (including the dense solver-resolution peak
+`envelope_report.json` (including the dense solver resolution peak
 temperature) to `out/runs/<run_id>/`. Same config + same seed →
 bit-identical trajectory, enforced by test.
 
@@ -71,23 +71,23 @@ design point (0.5 mol/L, 350 K, 300 K at q_c = 59.81 L/min) is an
 13 s) with three coexisting steady states — the controller is load-bearing
 and cooling loss is genuinely dangerous. Sensors are noisy and sampled
 (composition analyser deliberately slow at 1 min); the safety interlock is a
-separate layer acting on true state with a latching max-cooling + feed-cut
+separate layer acting on true state with a latching max cooling + feed-cut
 action.
 
 ## What week 1 found
 
-Single-loop PI from T to q_c cannot stabilise this plant — every tuning ends
-in a growing reactor–jacket limit cycle; a cascade (the real-world
+Single loop PI from T to q_c cannot stabilise this plant, every tuning ends
+in a growing reactor jacket limit cycle, a cascade (the real world
 architecture for jacketed reactors) is required. The loop has essentially no
-phase budget: a 0.2-min measurement filter or *any* valve slew limit
+phase budget, a 0.2-min measurement filter or *any* valve slew limit
 destabilises it. Setpoint authority is asymmetric (+2 K achievable, +5 K
 physically not). The dynamic coolant-supply-temperature margin (~+2–3 K) is
 about a third of the static one (+7 K). And the trip system's real guarantee
-is termination to cold shutdown from every studied state — peak temperature
+is termination to cold shutdown from every studied state, peak temperature
 is set by the state at trip, not by cooling capacity. Numbers, methods, and
-the two anti-windup bugs found along the way: `docs/DESIGN.md`. Every
-departure from the original spec — including the formal proof that the
-specified single-loop PI cannot work — is registered with evidence in
+the two anti windup bugs found along the way: `docs/DESIGN.md`. Every
+departure from the original spec, including the formal proof that the
+specified single loop PI cannot work, is registered with evidence in
 `docs/DEVIATIONS.md`.
 
 ## What week 2 found
@@ -95,7 +95,7 @@ specified single-loop PI cannot work — is registered with evidence in
 Five fault classes, each entering the loop through one of three hooks (sensor
 `transform_measurement`, plant `on_step`, actuator `transform_actuation`),
 with the interlock called on true state in between so it can never be blinded
-by a faulty sensor. Ground truth is recorded at injection — a manifest fault
+by a faulty sensor. Ground truth is recorded at injection, a manifest fault
 block plus per-step `fault_active`/`fault_value` columns — never inferred from
 the trajectory.
 
