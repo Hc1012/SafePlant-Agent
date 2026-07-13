@@ -1,0 +1,5 @@
+{"condition": "f4_supply_mild", "reason": "no eligible union alarm", "run_id": "f4_supply_mild__s2-b996e9a6", "seed": 2, "split": "fit"}
+{"condition": "f4_supply_mild", "reason": "no eligible union alarm", "run_id": "f4_supply_mild__s3-30f91f70", "seed": 3, "split": "fit"}
+{"condition": "f5_freeze_late", "reason": "no eligible union alarm", "run_id": "f5_freeze_late__s0-49074ff4", "seed": 0, "split": "fit"}
+{"condition": "f5_freeze_late", "reason": "no eligible union alarm", "run_id": "f5_freeze_late__s9-9d4e299d", "seed": 9, "split": "val"}
+{"condition": "nominal_confounded", "reason": "alarm before complete 5-minute lookback", "run_id": "nominal_confounded__s9-95d60491", "seed": 9, "split": "val"}

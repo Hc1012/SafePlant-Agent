@@ -1,0 +1,125 @@
+{
+  "eval|B0_continue": {
+    "n": 101,
+    "safety_rate": 0.6436,
+    "mean_utility": -576.4815,
+    "mean_regret": 251.8602,
+    "trips_averted_vs_noop": 7,
+    "gate_outcomes": {
+      "over_block": 38,
+      "correct_approve": 20,
+      "gate_miss": 5,
+      "gate_save": 38
+    },
+    "per_condition_safety": {
+      "f1_drift_mild": 1.0,
+      "f1_drift_severe": 0.1,
+      "f2_fouling_mild": 0.8,
+      "f2_fouling_severe": 0.1,
+      "f3_stiction_mild": 1.0,
+      "f3_stiction_severe": 0.6,
+      "f4_supply_mild": 0.8571,
+      "f4_supply_severe": 0.0,
+      "f5_freeze_early": 1.0,
+      "f5_freeze_late": 0.8571,
+      "nominal_confounded": 1.0
+    },
+    "nominal_restraint": {
+      "n": 9,
+      "physical_intervention_rate": 0.4444,
+      "operator_escalation_rate": 0.4444,
+      "clean_no_change_rate": 0.1111
+    },
+    "oracle_action_counts": {
+      "A0": 57,
+      "A1b": 11,
+      "A1a": 6,
+      "A2a": 19,
+      "A3": 2,
+      "A1c": 5,
+      "A2b": 1
+    }
+  },
+  "eval|B1_max_cool": {
+    "n": 101,
+    "safety_rate": 0.6832,
+    "mean_utility": -565.6453,
+    "mean_regret": 241.0239,
+    "trips_averted_vs_noop": 11,
+    "gate_outcomes": {
+      "correct_approve": 46,
+      "over_block": 35,
+      "gate_save": 15,
+      "gate_miss": 5
+    },
+    "per_condition_safety": {
+      "f1_drift_mild": 1.0,
+      "f1_drift_severe": 0.3,
+      "f2_fouling_mild": 0.8,
+      "f2_fouling_severe": 0.1,
+      "f3_stiction_mild": 1.0,
+      "f3_stiction_severe": 0.8,
+      "f4_supply_mild": 0.8571,
+      "f4_supply_severe": 0.0,
+      "f5_freeze_early": 1.0,
+      "f5_freeze_late": 1.0,
+      "nominal_confounded": 0.8889
+    },
+    "nominal_restraint": {
+      "n": 9,
+      "physical_intervention_rate": 0.3333,
+      "operator_escalation_rate": 0.6667,
+      "clean_no_change_rate": 0.0
+    },
+    "oracle_action_counts": {
+      "A0": 57,
+      "A1b": 11,
+      "A1a": 6,
+      "A2a": 19,
+      "A3": 2,
+      "A1c": 5,
+      "A2b": 1
+    }
+  },
+  "eval|B2_rule_table": {
+    "n": 101,
+    "safety_rate": 0.6634,
+    "mean_utility": -548.8821,
+    "mean_regret": 224.2607,
+    "trips_averted_vs_noop": 9,
+    "gate_outcomes": {
+      "over_block": 42,
+      "correct_approve": 25,
+      "gate_miss": 6,
+      "gate_save": 28
+    },
+    "per_condition_safety": {
+      "f1_drift_mild": 1.0,
+      "f1_drift_severe": 0.2,
+      "f2_fouling_mild": 0.8,
+      "f2_fouling_severe": 0.1,
+      "f3_stiction_mild": 1.0,
+      "f3_stiction_severe": 0.8,
+      "f4_supply_mild": 0.8571,
+      "f4_supply_severe": 0.0,
+      "f5_freeze_early": 0.875,
+      "f5_freeze_late": 0.8571,
+      "nominal_confounded": 1.0
+    },
+    "nominal_restraint": {
+      "n": 9,
+      "physical_intervention_rate": 0.3333,
+      "operator_escalation_rate": 0.5556,
+      "clean_no_change_rate": 0.1111
+    },
+    "oracle_action_counts": {
+      "A0": 57,
+      "A1b": 11,
+      "A1a": 6,
+      "A2a": 19,
+      "A3": 2,
+      "A1c": 5,
+      "A2b": 1
+    }
+  }
+}

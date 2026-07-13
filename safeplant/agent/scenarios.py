@@ -93,21 +93,41 @@ def _rank_probs(probs: dict[str, float]) -> tuple[str, str, float, float]:
     return top1, top2, probs[top1], probs[top1] - probs[top2]
 
 
-def build_agent_scenarios(split_root: str | Path) -> tuple[list[AgentScenario], list[dict], dict]:
-    """Return alarm scenarios, no-alarm records, and frozen-model provenance."""
+def _scenario_split(seed: int, allow_eval: bool = False) -> str | None:
+    if 0 <= seed <= 6:
+        return "fit"
+    if 7 <= seed <= 9:
+        return "val"
+    if allow_eval and 100 <= seed <= 109:
+        return "eval"
+    return None
+
+
+def build_agent_scenarios(split_root: str | Path, *,
+                          fit_root: str | Path | None = None,
+                          allow_eval: bool = False
+                          ) -> tuple[list[AgentScenario], list[dict], dict]:
+    """Return alarm scenarios, no-alarm records, and frozen-model provenance.
+
+    By default eval seeds remain structurally excluded. Final sealed evaluation
+    must opt in with ``allow_eval=True`` and provide ``fit_root`` pointing to the
+    frozen train dataset so no learned component is fit on eval.
+    """
     split_root = Path(split_root)
+    fit_root = Path(fit_root) if fit_root is not None else split_root
     idx = pd.read_parquet(split_root / "index.parquet").sort_values(
         ["condition", "seed"]).reset_index(drop=True)
-    detectors, detector_prov = build_detectors(split_root)
+    detectors, detector_prov = build_detectors(fit_root)
     base_detectors = [d for d in detectors if d.name != "union_all"]
-    rf = fit_frozen_rf(split_root)
+    rf = fit_frozen_rf(fit_root)
     p = PlantParams.from_yaml(ROOT / "configs/plant_nominal.yaml")
 
     scenarios: list[AgentScenario] = []
     no_alarm: list[dict] = []
     for _, row in idx.iterrows():
         seed = int(row.seed)
-        if seed not in range(10):              # structural eval-seed guard
+        split = _scenario_split(seed, allow_eval=allow_eval)
+        if split is None:
             continue
         run_path = split_root / "runs" / row.run_id / "trajectory.parquet"
         obs = load_observation(run_path)
@@ -119,7 +139,6 @@ def build_agent_scenarios(split_root: str | Path) -> tuple[list[AgentScenario], 
         trip = None if pd.isna(row.trip_time) else float(row.trip_time)
         nominal = str(row.condition) == "nominal_confounded"
         k = first_alarm_index(t, union, onset, trip, nominal)
-        split = "fit" if seed <= 6 else "val"
         if k is None:
             no_alarm.append({"run_id": row.run_id, "condition": row.condition,
                              "seed": seed, "split": split, "reason": "no eligible union alarm"})
@@ -178,14 +197,21 @@ def build_agent_scenarios(split_root: str | Path) -> tuple[list[AgentScenario], 
         "n_no_alarm": len(no_alarm),
         "fit_scenarios": sum(s.split == "fit" for s in scenarios),
         "val_scenarios": sum(s.split == "val" for s in scenarios),
+        "eval_scenarios": sum(s.split == "eval" for s in scenarios),
+        "source_root": str(split_root),
+        "fit_root": str(fit_root),
+        "eval_opt_in": bool(allow_eval),
     }
     return scenarios, no_alarm, provenance
 
 
-def save_agent_scenarios(split_root: str | Path, out_dir: str | Path) -> dict:
+def save_agent_scenarios(split_root: str | Path, out_dir: str | Path, *,
+                         fit_root: str | Path | None = None,
+                         allow_eval: bool = False) -> dict:
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    scenarios, no_alarm, prov = build_agent_scenarios(split_root)
+    scenarios, no_alarm, prov = build_agent_scenarios(
+        split_root, fit_root=fit_root, allow_eval=allow_eval)
     (out_dir / "scenarios.jsonl").write_text(
         "\n".join(json.dumps(s.to_dict(), sort_keys=True) for s in scenarios) + "\n")
     (out_dir / "no_alarm.jsonl").write_text(

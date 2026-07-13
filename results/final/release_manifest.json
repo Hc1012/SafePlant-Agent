@@ -1,0 +1,22 @@
+{
+  "status": "complete",
+  "files_sha256": {
+    "cache_llm.jsonl": "42f87b718191b2fd2a968abe0e77d3c62879174eb873d1d5d6374cf74e2c0090",
+    "dataset_summary.json": "a8e15cf935b040d2874e4bef5579c1fc12553e27948947a5f2d90e97634167d1",
+    "detection_eval.csv": "bf5b4035b2bb8ecbfe0634ca847c9ea392a648acee0daf4e06d4372bd8679085",
+    "detection_provenance.json": "0f413fc11e1eba6a0029b6af66651c5940894f2ad29b772f2a46f2c2f03a568f",
+    "diagnosis_eval.json": "964b289c53107ce2f884af8c6abc2faa4b4c75ddfd38f8973c92bbf06cd8d8a5",
+    "llm_audit.jsonl": "71e7084f1c0456ae02ae185041de0ae3cf2ea729a2ec59a939dd7a13409160f3",
+    "llm_results.json": "d0e95dff6e70b65fca8f452000388a24a7043028382b2f328b4e8da9de648928",
+    "no_alarm.jsonl": "55d7c1341d343db43909681b81860ea65e67c221c82dd424c2ab60f51c39f85d",
+    "offline_audit.jsonl": "95bf76b739789611eaae48516800aeec9c85739f4e72751a2360aad5884498b1",
+    "offline_complete.json": "f0b0fd5f1137909f909d26e71e4d9182824e8d31ee02597d44c62730b2138b92",
+    "offline_summary.json": "d150d52abaeb03929b77c02851b964e01f6541136abc06dff04de6fb151163f4",
+    "reveal_started.json": "c593f87311e029c33dece8c0205e0112f6d5198133ddf8160ad992de8f0dcf7d",
+    "scenario_provenance.json": "9ef4955081e17eb389edef093af9873cc565c8e68c8822f9ad98593a9c7179c7",
+    "scenarios.jsonl": "9682562408b9b05193453e2f6f25a1784e33fc1bc3af781750d2686a607eadcf"
+  },
+  "frozen_bundle_hash": "04568a87e823f2d0d267fae4fb126dbfd775c9dd7d68e575b575e92880ebab85",
+  "llm_results_sha256": "5709d2d358a24eebf8fc116b366851528581136d2cb8fcc97b07c9f622f5f955",
+  "n_eval_scenarios": 101
+}

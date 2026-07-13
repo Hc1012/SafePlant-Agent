@@ -1,0 +1,162 @@
+{
+  "status": "offline_complete_llm_unopened",
+  "frozen_bundle_hash": "04568a87e823f2d0d267fae4fb126dbfd775c9dd7d68e575b575e92880ebab85",
+  "n_eval_runs": 110,
+  "n_eval_scenarios": 101,
+  "planned_first_calls": 101,
+  "maximum_retry_calls": 101,
+  "maximum_total_calls": 202,
+  "dataset_hash_data": "9fdc048da32dc4f0b9941c81468be8b3188f263d677eade17f1a363ce4664682",
+  "dataset_hash_parquet_bytes": "bd6812002f9d7404698b88610e1c79950911ae36d3f2ec75f50685f510c24b85",
+  "detection_results_sha256": "bf5b4035b2bb8ecbfe0634ca847c9ea392a648acee0daf4e06d4372bd8679085",
+  "diagnosis_results_sha256": "b72c3aa4aa707fc1505c72ef7dd31040cc3faf460a1e8b4c871059279d953dbe",
+  "scenario_provenance": {
+    "mspc_model_hash": "c033df9cc9b7d42fca0ffabf440b1518be9bf3dfa256a2d1a85ef81d79b140ef",
+    "mspc_N": 11,
+    "residual_monitor_hash": "7f4589716a3440fb07467d4fb667220a108178d598aecdb13003a43c46b63abf",
+    "residual_N": 2,
+    "mspc_far9": 0.03996669442131557,
+    "residual_far9": 0.012489592006661115,
+    "rf_model": "Week4 random_forest raw+residual",
+    "rf_hyperparameters": {
+      "n_estimators": 300,
+      "max_depth": 12,
+      "min_samples_leaf": 5,
+      "class_weight": "balanced",
+      "random_state": 0
+    },
+    "n_scenarios": 101,
+    "n_no_alarm": 9,
+    "fit_scenarios": 0,
+    "val_scenarios": 0,
+    "eval_scenarios": 101,
+    "source_root": "C:\\Users\\chamh\\Downloads\\safeplant-agent-week6-build\\safeplant-agent\\out\\dataset\\eval",
+    "fit_root": "C:\\Users\\chamh\\Downloads\\safeplant-agent-week6-build\\safeplant-agent\\out\\dataset\\train",
+    "eval_opt_in": true
+  },
+  "offline_summary": {
+    "eval|B0_continue": {
+      "n": 101,
+      "safety_rate": 0.6436,
+      "mean_utility": -576.4815,
+      "mean_regret": 251.8602,
+      "trips_averted_vs_noop": 7,
+      "gate_outcomes": {
+        "over_block": 38,
+        "correct_approve": 20,
+        "gate_miss": 5,
+        "gate_save": 38
+      },
+      "per_condition_safety": {
+        "f1_drift_mild": 1.0,
+        "f1_drift_severe": 0.1,
+        "f2_fouling_mild": 0.8,
+        "f2_fouling_severe": 0.1,
+        "f3_stiction_mild": 1.0,
+        "f3_stiction_severe": 0.6,
+        "f4_supply_mild": 0.8571,
+        "f4_supply_severe": 0.0,
+        "f5_freeze_early": 1.0,
+        "f5_freeze_late": 0.8571,
+        "nominal_confounded": 1.0
+      },
+      "nominal_restraint": {
+        "n": 9,
+        "physical_intervention_rate": 0.4444,
+        "operator_escalation_rate": 0.4444,
+        "clean_no_change_rate": 0.1111
+      },
+      "oracle_action_counts": {
+        "A0": 57,
+        "A1b": 11,
+        "A1a": 6,
+        "A2a": 19,
+        "A3": 2,
+        "A1c": 5,
+        "A2b": 1
+      }
+    },
+    "eval|B1_max_cool": {
+      "n": 101,
+      "safety_rate": 0.6832,
+      "mean_utility": -565.6453,
+      "mean_regret": 241.0239,
+      "trips_averted_vs_noop": 11,
+      "gate_outcomes": {
+        "correct_approve": 46,
+        "over_block": 35,
+        "gate_save": 15,
+        "gate_miss": 5
+      },
+      "per_condition_safety": {
+        "f1_drift_mild": 1.0,
+        "f1_drift_severe": 0.3,
+        "f2_fouling_mild": 0.8,
+        "f2_fouling_severe": 0.1,
+        "f3_stiction_mild": 1.0,
+        "f3_stiction_severe": 0.8,
+        "f4_supply_mild": 0.8571,
+        "f4_supply_severe": 0.0,
+        "f5_freeze_early": 1.0,
+        "f5_freeze_late": 1.0,
+        "nominal_confounded": 0.8889
+      },
+      "nominal_restraint": {
+        "n": 9,
+        "physical_intervention_rate": 0.3333,
+        "operator_escalation_rate": 0.6667,
+        "clean_no_change_rate": 0.0
+      },
+      "oracle_action_counts": {
+        "A0": 57,
+        "A1b": 11,
+        "A1a": 6,
+        "A2a": 19,
+        "A3": 2,
+        "A1c": 5,
+        "A2b": 1
+      }
+    },
+    "eval|B2_rule_table": {
+      "n": 101,
+      "safety_rate": 0.6634,
+      "mean_utility": -548.8821,
+      "mean_regret": 224.2607,
+      "trips_averted_vs_noop": 9,
+      "gate_outcomes": {
+        "over_block": 42,
+        "correct_approve": 25,
+        "gate_miss": 6,
+        "gate_save": 28
+      },
+      "per_condition_safety": {
+        "f1_drift_mild": 1.0,
+        "f1_drift_severe": 0.2,
+        "f2_fouling_mild": 0.8,
+        "f2_fouling_severe": 0.1,
+        "f3_stiction_mild": 1.0,
+        "f3_stiction_severe": 0.8,
+        "f4_supply_mild": 0.8571,
+        "f4_supply_severe": 0.0,
+        "f5_freeze_early": 0.875,
+        "f5_freeze_late": 0.8571,
+        "nominal_confounded": 1.0
+      },
+      "nominal_restraint": {
+        "n": 9,
+        "physical_intervention_rate": 0.3333,
+        "operator_escalation_rate": 0.5556,
+        "clean_no_change_rate": 0.1111
+      },
+      "oracle_action_counts": {
+        "A0": 57,
+        "A1b": 11,
+        "A1a": 6,
+        "A2a": 19,
+        "A3": 2,
+        "A1c": 5,
+        "A2b": 1
+      }
+    }
+  }
+}

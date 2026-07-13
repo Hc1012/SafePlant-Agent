@@ -12,6 +12,7 @@ from .types import RolloutAssessment
 APPROVE = "APPROVE"
 REJECT = "REJECT"
 ESCALATE = "ESCALATE"
+RF_ESCALATE_THRESHOLD = 0.40
 _GATE_SEAL = object()
 
 
@@ -113,12 +114,13 @@ def evaluate_proposal(
             fallback_used=False,
             proposal_rollouts=tuple(proposed), fallback_rollouts=(),
         )
-    if float(rf_confidence) < 0.5:
+    if float(rf_confidence) < RF_ESCALATE_THRESHOLD:
         return _decision(
             decision=ESCALATE, proposal_verdict=ESCALATE,
             proposed_action_id=proposal.action_id,
             executed_action_id="A0",
-            reason=f"RF confidence {rf_confidence:.3f} is below 0.5",
+            reason=(f"RF confidence {rf_confidence:.3f} is below "
+                    f"{RF_ESCALATE_THRESHOLD:.2f}"),
             fallback_used=False,
             proposal_rollouts=tuple(proposed), fallback_rollouts=(),
         )

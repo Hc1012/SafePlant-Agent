@@ -32,3 +32,10 @@ def test_agent_structured_parse():
     assert parse_message(_response(action="X")).status == "invalid_action"
     long = "word " * 41
     assert parse_message(_response(rationale=long)).status == "rationale_too_long"
+
+
+def test_agent_prompt_prefers_gate_tested_A0_over_automatic_escalation():
+    system = build_bundle().base_system
+    assert "A0 is not blind continuation" in system
+    assert "Do not choose A4 solely because RF classes" in system
+    assert "Reserve A4 for a clear fast/severe unmitigable case" in system

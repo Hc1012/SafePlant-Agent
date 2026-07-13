@@ -1,0 +1,101 @@
+{
+  "n_runs": 110,
+  "conditions": [
+    "f1_drift_mild",
+    "f1_drift_severe",
+    "f2_fouling_mild",
+    "f2_fouling_severe",
+    "f3_stiction_mild",
+    "f3_stiction_severe",
+    "f4_supply_mild",
+    "f4_supply_severe",
+    "f5_freeze_early",
+    "f5_freeze_late",
+    "nominal_confounded"
+  ],
+  "seeds": [
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109
+  ],
+  "dataset_sha256_parquet_bytes": "bd6812002f9d7404698b88610e1c79950911ae36d3f2ec75f50685f510c24b85",
+  "dataset_sha256_data": "9fdc048da32dc4f0b9941c81468be8b3188f263d677eade17f1a363ce4664682",
+  "trip_count": 39,
+  "trip_counts_by_condition": {
+    "f1_drift_mild": 0,
+    "f1_drift_severe": 10,
+    "f2_fouling_mild": 4,
+    "f2_fouling_severe": 10,
+    "f3_stiction_mild": 0,
+    "f3_stiction_severe": 4,
+    "f4_supply_mild": 1,
+    "f4_supply_severe": 10,
+    "f5_freeze_early": 0,
+    "f5_freeze_late": 0,
+    "nominal_confounded": 0
+  },
+  "outcome_counts_by_condition": {
+    "f1_drift_mild": {
+      "n": 10,
+      "trips": 0,
+      "mean_peak_T": 351.828546
+    },
+    "f1_drift_severe": {
+      "n": 10,
+      "trips": 10,
+      "mean_peak_T": 364.628183
+    },
+    "f2_fouling_mild": {
+      "n": 10,
+      "trips": 4,
+      "mean_peak_T": 369.753903
+    },
+    "f2_fouling_severe": {
+      "n": 10,
+      "trips": 10,
+      "mean_peak_T": 397.610181
+    },
+    "f3_stiction_mild": {
+      "n": 10,
+      "trips": 0,
+      "mean_peak_T": 352.025072
+    },
+    "f3_stiction_severe": {
+      "n": 10,
+      "trips": 4,
+      "mean_peak_T": 353.757768
+    },
+    "f4_supply_mild": {
+      "n": 10,
+      "trips": 1,
+      "mean_peak_T": 352.461216
+    },
+    "f4_supply_severe": {
+      "n": 10,
+      "trips": 10,
+      "mean_peak_T": 422.242257
+    },
+    "f5_freeze_early": {
+      "n": 10,
+      "trips": 0,
+      "mean_peak_T": 351.980984
+    },
+    "f5_freeze_late": {
+      "n": 10,
+      "trips": 0,
+      "mean_peak_T": 351.980984
+    },
+    "nominal_confounded": {
+      "n": 10,
+      "trips": 0,
+      "mean_peak_T": 351.980984
+    }
+  }
+}

@@ -104,10 +104,19 @@ def test_model_hash_deterministic():
     Z = _synthetic_correlated()
     assert MSPCModel().fit(Z).model_hash() == MSPCModel().fit(Z).model_hash()
 
-def test_leakage_split_is_disjoint_and_eval_absent():
+def test_leakage_split_is_disjoint_and_eval_reveal_is_registered():
     all_seeds = FIT_SEEDS + CAL_SEEDS + FAR_REPORT_SEEDS
     assert len(all_seeds) == len(set(all_seeds))          # no seed reused
     assert set(FIT_SEEDS).isdisjoint(CAL_SEEDS)
     assert set(CAL_SEEDS).isdisjoint(FAR_REPORT_SEEDS)
-    assert all(s < 100 for s in all_seeds)                # no eval seed (>=100)
-    assert not Path("out/dataset/eval").exists()          # eval never generated
+    assert all(s < 100 for s in all_seeds)                # fitting never uses eval
+
+    eval_root = Path("out/dataset/eval")
+    if eval_root.exists():
+        # A release checkout may contain the once-revealed final split. Its
+        # existence is legitimate only when the sealed-eval audit is complete.
+        assert Path("results/final/reveal_started.json").exists()
+        manifest = Path("results/final/release_manifest.json")
+        assert manifest.exists()
+        import json
+        assert json.loads(manifest.read_text())["status"] == "complete"

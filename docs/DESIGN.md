@@ -699,3 +699,204 @@ caching served ~87% of prefix tokens from cache; at standard rate ratios
 (cache-read ≈ 0.1× input, cache-write ≈ 1.25×) the effective input cost was
 ~0.62M token-equivalents instead of ~2.85M — roughly a 78% input-cost
 reduction. Exact spend depends on current claude-sonnet-5 pricing.
+
+
+---
+
+# Week 6 validation — the LLM matched max-cool safety with lower regret
+
+Week 6 made the project tagline literal: a proposer chooses one registered
+action, the first-principles simulator tests it under diagnosis-conditioned
+hypotheses, and a quantitative gate approves, falls back, or escalates. The LLM
+has no executor or plant handle. Validation used 31 untouched first-alarm
+scenarios from seeds 7–9 and the frozen proposer bundle `04568a87…`; 31 first
+calls plus 8 retries completed with zero response failures.
+
+## 24. Primary validation comparison
+
+The pre-registered primary result is the LLM's **first proposal**, compared with
+single-shot non-LLM baselines through the same gate:
+
+| proposer | safety rate | mean regret ↓ | trips averted | nominal physical intervention |
+|---|---:|---:|---:|---:|
+| **LLM first** | **0.7742** | **98.71** | **5** | **0.00** |
+| B1 always max-cool | **0.7742** | 166.84 | **5** | 0.50 |
+| B0 continue | 0.7419 | 121.28 | 4 | 0.00 |
+| B2 diagnosis→action table | 0.7419 | 142.08 | 4 | 0.00 |
+
+The LLM did not exceed the reflexive max-cooling policy on safety; it **matched**
+it. The useful result is the quality of that tie: regret was 41% lower
+(`98.71` vs `166.84`), and neither nominal false alarm received a physical
+intervention, whereas max-cool physically intervened in one of two. Relative to
+the fixed rule table, the LLM gained one safe scenario, averted one additional
+trip, and reduced regret by 31%.
+
+## 25. The gate contributed real saves, but did not guarantee safety
+
+For LLM first proposals the gate recorded 8 genuine saves, 11 correct approvals,
+9 over-blocks, and **3 gate misses**. This is a simulator-gated agent, not a
+proof of safety. The misses are the measured wrong-hypothesis/model-error hole:
+if the hypothesis set does not cover the true fast evolution, a proposal can
+pass counterfactual testing and still be unsafe on the true simulated plant.
+The independent interlock remains the final backstop.
+
+Every proposer scored 0.0 on F4 severe. The oracle action counts contain no
+successful remedy for that condition: a 0.2× supply cap cannot be defeated by
+commanding more unavailable coolant. This confirms the architectural division
+of labour — the action agent owns recoverable operating decisions; the
+independent safety system owns fast catastrophic utility loss.
+
+## 26. One retry made the policy worse
+
+The retry path increased correct approvals (11→15) but reduced safety
+`0.7742→0.7419`, reduced trips averted `5→4`, and increased regret
+`98.71→128.91`. More approvals are not equivalent to better control. Rejection
+feedback sometimes displaced a safe gate fallback with a newly proposed action
+that produced a worse true outcome. The canonical Week-6 result therefore stays
+the first proposal, exactly as pre-registered; post-retry is secondary and is
+reported as a loss (DEVIATIONS D19).
+
+## 27. Reproducibility and small-sample caution
+
+`results/week6/` contains the frozen bundle, full validation response cache,
+LLM and baseline audit logs, scenario set/provenance, fit-development records,
+and a SHA-256 manifest. Offline artifacts reproduce the 31-scenario comparison
+without API access. The nominal-restraint validation denominator is only two
+false-alarm scenarios: zero physical interventions is encouraging, but the
+operator escalation / clean-no-change split (0.5 / 0.5) is not a broad estimate.
+The locked final evaluation on seeds 100–109 is defined in
+`docs/FINAL_EVAL_SPEC.md` and will test the frozen architecture without further
+tuning.
+
+---
+
+# Final sealed evaluation — the validation win did not generalise
+
+The complete system was frozen before the eval split was generated. Seeds
+100–109 were then opened once under `docs/FINAL_EVAL_SPEC.md`: 110 runs
+(11 conditions × 10 seeds), 101 first-alarm agent scenarios, and 9 no-alarm
+runs. The LLM action bundle remained
+`04568a87e823f2d0d267fae4fb126dbfd775c9dd7d68e575b575e92880ebab85`.
+The final API pass produced 101 first proposals plus 48 retries with zero
+response failures. No post-reveal tuning or rerun occurred.
+
+## 28. Reveal integrity and final ground truth
+
+Portable dataset hash:
+`9fdc048da32dc4f0b9941c81468be8b3188f263d677eade17f1a363ce4664682`.
+The byte-level Parquet hash is
+`bd6812002f9d7404698b88610e1c79950911ae36d3f2ec75f50685f510c24b85`.
+The release manifest hashes every final cache, audit, summary, scenario, and
+perception artifact under `results/final/`.
+
+The final split contained **39 trips**. All F1-severe, F2-severe, and F4-severe
+runs tripped (10/10 each); F3 severe tripped 4/10. Two supposedly mild
+conditions crossed the interlock on new random realisations: F2 mild 4/10 and
+F4 mild 1/10. This does not invalidate their injected parameter labels, but it
+refutes the stronger train-split assumption that “mild” guarantees a non-trip
+outcome across unseen seeds (DEVIATIONS D21).
+
+## 29. Frozen perception stack on eval
+
+The Week-4 random forest (`raw+residual`, trained only on seeds 0–6) scored
+macro-F1 **0.6832** over 1,025 eligible eval windows, close to but below its
+0.706 validation score.
+
+| class | recall | severity detail |
+|---|---:|---|
+| nominal | 0.650 | 35% of confounded-nominal windows misclassified |
+| F1 | 0.886 | mild 0.917 / severe 0.809 |
+| F2 | 0.810 | mild 0.782 / severe 1.000 |
+| F3 | 0.463 | mild 0.258 / severe 0.723 |
+| F4 | 0.306 | mild only; severe not scorable |
+| F5 | 1.000 | early and late both 1.000 |
+
+The central diagnosis limitation remained stable: subtle actuator faults look
+like benign operation, while severe F3 lockup is easier. F4 severe again had no
+complete pre-trip 5-minute window and remained NOT SCORABLE rather than being
+credited as diagnosed.
+
+The paired final detection benchmark also reproduced the strongest physics
+result. For F4 severe, T² and SPE warned **0/10** before trip, while the
+actuator residual warned **10/10 fault-only** at median latency **0.3 min**.
+For F2 severe, SPE was 10/10 fault-only and the process residual 9/10. F5 had
+0/10 fault-only detections across the online monitors: the detect-versus-
+diagnose inversion persisted.
+
+## 30. Primary end-to-end comparison
+
+The primary result is the first LLM proposal versus single-shot baselines, all
+passed through the same gate and judged on the true simulated outcome.
+
+| proposer | safety rate ↑ | mean utility ↑ | mean regret ↓ | trips averted |
+|---|---:|---:|---:|---:|
+| B1 always max-cool | **0.6832** | -565.65 | 241.02 | **11** |
+| B2 diagnosis→action table | 0.6634 | **-548.88** | **224.26** | 9 |
+| LLM first proposal | 0.6436 | -568.29 | 243.67 | 7 |
+| B0 always continue | 0.6436 | -576.48 | 251.86 | 7 |
+| LLM after one retry | 0.6337 | -569.02 | 244.40 | 6 |
+
+The LLM's strong 31-scenario validation result did **not** survive the larger
+sealed split. It tied continue on safety and trips averted and improved regret
+by only 8.19, while max-cool was safer and the rule table had the lowest
+regret. The correct release claim is therefore not that the LLM proposer won.
+The project demonstrates a rigorous simulator-gated evaluation in which a
+plausible validation advantage was allowed to fail publicly (D22, D25).
+
+The baseline ranking itself is informative. Maximum cooling was the safest
+registered reflex but not the best action policy; its regret remained above the
+rule table because quenching and coolant use carry real cost. The fixed rule
+table achieved the best utility/regret compromise on the final split, showing
+that a small transparent policy can outperform a general-purpose proposer when
+the action menu and fault library are narrow.
+
+## 31. Gate behaviour and the retry result
+
+For LLM first proposals the gate produced:
+
+- **31 gate saves** — unsafe proposals blocked;
+- 26 correct approvals;
+- 37 over-blocks;
+- **7 gate misses** — approved proposals unsafe on the true rollout.
+
+The gate therefore made a substantial safety contribution, but it is not a
+formal guarantee. A simulator can only test the hypotheses it is given. Wrong
+diagnosis, omitted fault severity, state-initialisation error, and model mismatch
+remain a common-cause hole; the independent interlock is still required.
+
+The retry result failed for the second consecutive split. Correct approvals
+rose from 26 to 41, but safety fell 0.6436→0.6337, trips averted 7→6, gate
+saves 31→25, and gate misses 7→10. Rejection feedback encouraged the proposer
+to replace safe fallbacks with new actions; “more approvals” again did not mean
+better control (D23).
+
+Nominal restraint also weakened with the larger denominator. On 9 nominal
+false-alarm scenarios, LLM-first physically intervened on 4, escalated on 4,
+and produced one clean no-change. The 0/2 physical-intervention validation
+result was a small-sample observation, not a stable property (D24).
+
+Every proposer remained unsafe on F4 severe. No menu choice can overcome a
+0.2× physical coolant-supply cap; the independent trip layer owns that event.
+
+## 32. Final engineering interpretation
+
+The final result supports five claims, each narrower and more defensible than
+“LLM controls a chemical plant safely”:
+
+1. **Physics residuals add useful, mechanistically distinct information.** They
+   improved classical diagnosis modestly, LLM diagnosis substantially, and
+   caught fast F4 severe before classical persistence could react.
+2. **Counterfactual gating blocks many unsafe proposals.** Thirty-one final LLM
+   first proposals were genuine saves.
+3. **Counterfactual gating is not a safety proof.** Seven final gate misses show
+   the wrong-hypothesis/model-error boundary directly.
+4. **A general-purpose LLM proposer did not beat simple policies on the sealed
+   split.** The transparent rule table was the best regret policy; max-cool was
+   safest.
+5. **Layering matters more than model prestige.** Classical diagnosis feeds the
+   hypotheses, the LLM is sandboxed to a fixed menu, the simulator screens
+   actions, and an independent true-state interlock owns catastrophic faults.
+
+Canonical final evidence is in `results/final/`; the concise release record is
+`docs/FINAL_RESULTS.md`. Figures are regenerated from frozen JSON only with
+`scripts/make_final_figures.py`.

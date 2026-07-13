@@ -273,3 +273,136 @@ repo generator was synced to the frozen artifact and verified to regenerate
 the only difference; all six few-shot texts identical). No post-freeze prompt
 change occurred: validation ran exactly once against the frozen artifact, and
 the sync is documentation catching up to the authority, not the reverse.
+
+## D17 — Week-6 pre-LLM gate was degenerate; severity support and confidence threshold calibrated on fit only
+
+The first Week-6 offline sweep used only seeds 0–6 (74 fit scenarios; validation
+7–9 untouched). The pre-build hypothesis rule assigned mild+severe to RF top-1
+and an uncertainty-triggered runner-up, while the gate escalated whenever
+`max p < 0.50`. Measured consequence: the fixed rule-table proposer produced
+**50/74 over-blocks, only 1 correct approval, and 7/7 nominal false alarms
+escalated**. This made the action experiment nearly vacuous: unsupported severe
+alternatives, especially F2/F4, vetoed almost every menu action.
+
+**Revision, locked before validation and before any Week-6 API call:**
+
+- fault *type* augmentation stays conservative (nominal + RF top-1 + uncertain
+  runner-up + detector-linked alternatives);
+- every supported fault type gets a mild rollout; the RF top-1 gets a severe
+  rollout only when `p_top1 >= 0.60` and `p_top1 - p_top2 >= 0.15`; runner-up
+  and detector-linked alternatives remain mild-only;
+- the low-confidence escalation threshold is **0.50 → 0.40**.
+
+The 0.60/0.15 support test reuses the already-registered RF uncertainty
+boundary rather than introducing a post-hoc class-specific rule. The 0.40 gate
+threshold is a fit-only calibration to avoid automatic escalation on the broad,
+poorly calibrated first-alarm RF confidence distribution. Hard constraints
+(no trip, max T <= 375 K, sustained rate <= 7 K/min), the action menu, utility,
+and fallback order are unchanged. Validation remains single-pass and sealed.
+
+## D18 — Week-6 first LLM dev prompt over-escalated; A0/A4 semantics corrected on fit only
+
+The first LLM proposer development pass used seeds 0–6 only (74 scenarios;
+validation untouched), bundle `a3178346…`. It completed with 0 response
+failures but selected A4 on all 7 nominal-confounded scenarios and on most
+ambiguous mild F3/F4 cases. Measured fit result: operator-escalation rate
+**7/7**, clean no-change **0/7**, LLM safety 0.6216. The prompt had told the
+model that low RF confidence or conflicting evidence should make it more
+willing to escalate, but omitted a load-bearing architectural fact: proposing
+A0 does not bypass safety. The gate counterfactually tests A0 under the same
+hypotheses and can reject it, execute a safe fallback, or escalate. A4, by
+contrast, immediately makes no plant change and bypasses the opportunity to
+identify a safe fallback.
+
+**Revision before validation:** diagnostic uncertainty alone is no longer an
+A4 trigger when the observed process is stable. The prompt now prefers
+simulator-tested A0 for nominal/confounded, F5, and ambiguous mild-looking
+cases; reserves A4 for clear fast/severe unmitigable faults, observability loss
+that prevents safe monitoring, or urgent states with no defensible action; and
+uses known-passing fallback feedback directly on the single retry. This is a
+prompt-only fit-split correction. Gate constants, actions, hypotheses, utility,
+scenarios, and validation remain unchanged and sealed.
+
+
+## D19 — The single LLM re-proposal worsened the final policy
+
+Week 6 allowed exactly one re-proposal after a gate rejection and pre-registered
+first-proposal performance as the fair primary comparison. On validation, the
+retry increased correct approvals from 11 to 15 but **reduced safety from
+0.7742 to 0.7419**, reduced trips averted from 5 to 4, and increased mean regret
+from 98.71 to 128.91. The retry did not fail syntactically; it failed as a
+policy. Rejection feedback sometimes replaced a safe fallback with a different
+proposal whose true rollout was worse. The first proposal remains canonical,
+and post-retry is retained as a negative result rather than selected when
+convenient.
+
+## D20 — “Always max-cool is near-perfectly safe” REFUTED; the utility warning held
+
+The Week-6 prediction expected B1 always-max-cool to be near-perfectly safe and
+have the worst utility. Validation safety was only **0.7742**, tied with the LLM
+and far from perfect; F4 severe remained unmitigable and other gate/model limits
+persisted. The utility half was confirmed: B1 had the highest regret (166.84)
+and physically intervened on 50% of nominal false-alarm scenarios. The correct
+conclusion is not that maximum cooling is a universal safety policy, but that it
+is an expensive reflex whose safety ceiling is still set by physical
+availability and model coverage.
+
+## D21 — “Mild faults are non-trip” did not transfer to sealed eval seeds
+
+The Week-2 calibration established 0/10 train-split trips for every mild fault
+and used “mild = non-trip” as a useful dataset description. On untouched seeds
+100–109, **F2 mild tripped 4/10 and F4 mild tripped 1/10**. The injected
+parameters and class labels are unchanged; what failed is the stronger
+outcome-level generalisation across confounder/noise realisations. These runs
+were retained exactly as generated. No severity parameter or interlock was
+changed after reveal. Final reports distinguish injected severity from realised
+trip outcome.
+
+## D22 — Week-6 validation LLM advantage REFUTED by the sealed evaluation
+
+On 31 validation scenarios, LLM-first tied max-cool for best safety (0.7742)
+and achieved the lowest regret (98.71), beating continue and the fixed rule
+table. The locked final evaluation on 101 scenarios did not reproduce that
+ranking: LLM-first safety was **0.6436**, tied with continue, versus max-cool
+0.6832 and rule-table 0.6634. LLM regret was 243.67 versus rule-table 224.26.
+The validation win is retained as a real small-sample result, but it is not the
+release headline. The final conclusion is that the LLM proposer did not
+reliably outperform simple baselines.
+
+## D23 — Re-proposal worsened performance again on the sealed split
+
+The validation retry already reduced safety and increased regret (D19). The
+same direction reproduced on final eval: first-proposal safety **0.6436** fell
+to **0.6337**, trips averted 7→6, and gate misses 7→10. Correct approvals rose
+26→41, confirming that approval count is not a utility or safety metric. The
+first proposal remains primary exactly as pre-registered; the retry is retained
+as a negative result.
+
+## D24 — Nominal-restraint validation finding did not generalise
+
+The two nominal validation false alarms received zero physical LLM-first
+interventions, an encouraging but explicitly small-sample result. On nine final
+nominal scenarios, LLM-first physically intervened on **4/9**, escalated on
+4/9, and achieved clean no-change on only 1/9. The release does not claim
+superior LLM restraint. This is reported as sampling uncertainty resolving
+against the optimistic validation interpretation, not as a prompt target to fix
+after reveal.
+
+## D25 — Predicted LLM utility advantage over max-cool REFUTED
+
+The final spec predicted that LLM-first utility would remain better than
+always-max-cool because it would avoid unnecessary quench actions. Measured
+mean regret was **243.67 for LLM-first versus 241.02 for max-cool**, and mean
+utility was -568.29 versus -565.65. The differences are small but in the wrong
+direction; the prediction is refuted. The rule table, not the LLM, achieved the
+best final regret (224.26).
+
+## D26 — Simulator gating reduced risk but did not guarantee safety
+
+The final LLM-first gate made **31 genuine saves**, but also **7 gate misses**
+and 37 over-blocks. This is not a software defect to tune away: the gate reasons
+over a finite diagnosis-conditioned hypothesis set and an imperfect model.
+When the true fault evolution is absent or state reconstruction is wrong, an
+unsafe action can pass every simulated check. The project therefore describes
+the gate as a risk-reduction layer, never as a certified safety guarantee, and
+retains the independent true-state interlock as the final backstop.

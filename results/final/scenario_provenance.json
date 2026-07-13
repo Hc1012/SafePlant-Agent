@@ -1,0 +1,24 @@
+{
+  "mspc_model_hash": "c033df9cc9b7d42fca0ffabf440b1518be9bf3dfa256a2d1a85ef81d79b140ef",
+  "mspc_N": 11,
+  "residual_monitor_hash": "7f4589716a3440fb07467d4fb667220a108178d598aecdb13003a43c46b63abf",
+  "residual_N": 2,
+  "mspc_far9": 0.03996669442131557,
+  "residual_far9": 0.012489592006661115,
+  "rf_model": "Week4 random_forest raw+residual",
+  "rf_hyperparameters": {
+    "n_estimators": 300,
+    "max_depth": 12,
+    "min_samples_leaf": 5,
+    "class_weight": "balanced",
+    "random_state": 0
+  },
+  "n_scenarios": 101,
+  "n_no_alarm": 9,
+  "fit_scenarios": 0,
+  "val_scenarios": 0,
+  "eval_scenarios": 101,
+  "source_root": "C:\\Users\\chamh\\Downloads\\safeplant-agent-week6-build\\safeplant-agent\\out\\dataset\\eval",
+  "fit_root": "C:\\Users\\chamh\\Downloads\\safeplant-agent-week6-build\\safeplant-agent\\out\\dataset\\train",
+  "eval_opt_in": true
+}

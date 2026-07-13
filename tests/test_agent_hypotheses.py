@@ -14,6 +14,15 @@ def test_uncertainty_and_detector_flags_augment_deterministically():
     p = {"nominal": .35, "F1": .30, "F2": .20, "F3": .1, "F4": .04, "F5": .01}
     h = ids(build_hypotheses(p, {"actuator_residual": True, "SPE": True}))
     assert h == [
-        "nominal", "F1_mild", "F1_severe", "F2_mild",
-        "F3_mild", "F4_mild",
+        "nominal", "F1_mild", "F2_mild", "F3_mild", "F4_mild",
     ]
+
+
+def test_severe_variant_requires_probability_and_margin_support():
+    low_p = {"nominal": .20, "F1": .55, "F2": .15, "F3": .05,
+             "F4": .03, "F5": .02}
+    assert "F1_severe" not in ids(build_hypotheses(low_p, {}))
+
+    low_margin = {"nominal": .02, "F1": .61, "F2": .50, "F3": .0,
+                  "F4": .0, "F5": .0}
+    assert "F1_severe" not in ids(build_hypotheses(low_margin, {}))

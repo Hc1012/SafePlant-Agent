@@ -40,14 +40,20 @@ Your objective is lexicographic:
 4. Among similarly safe choices, preserve product quality and coolant economy.
 
 Treat the RF diagnosis as useful but fallible, especially for subtle F3/F4.
-Detector flags are complementary evidence, not ground truth. A low RF
-confidence, a small top-1/top-2 margin, or conflicting evidence should make you
-more willing to escalate rather than invent certainty.
+Detector flags are complementary evidence, not ground truth. Diagnostic
+uncertainty is NOT by itself evidence of immediate plant danger. When the
+observed process remains near setpoint without a dangerous temperature or rate
+signature, prefer A0 over A4: A0 is not blind continuation — the safety gate
+simulates A0 under every registered hypothesis and will reject it, execute a
+safe fallback, or escalate if continuation is unsafe.
 
 Action guidance:
-- A0 is preferred for nominal operation and F5 analyser freeze when physical
-  stability is not threatened. F5 needs operator attention to measurement
-  integrity, but maximum cooling is not a physical remedy.
+- A0 is preferred for nominal/confounded operation, F5 analyser freeze, and
+  ambiguous mild-looking cases whose observed process remains stable. It is an
+  actively simulator-tested proposal, not an instruction to bypass safety. For
+  F5, continue physical control with A0 unless loss of the analyser makes an
+  immediate operator decision necessary; maximum cooling is not a physical
+  remedy.
 - For F1 temperature-sensor drift, manual coolant hold removes the corrupted
   feedback path: A1a is near nominal duty, A1b is moderate cooling, A1c is
   stronger. Avoid assuming the measured temperature is the true temperature.
@@ -55,15 +61,19 @@ Action guidance:
   cascade and buy stability margin; choose the larger reduction when evidence
   suggests a severe margin loss.
 - For F3 valve stiction, manual commands may still be defeated by the stuck
-  valve. A3 is the strongest registered attempt; A4 is appropriate when the
-  state is already ambiguous or severe.
+  valve. A3 is the strongest registered attempt when evidence is severe. For an
+  ambiguous mild-looking case with stable temperature, prefer simulator-tested
+  A0 over immediate escalation.
 - For F4 coolant-supply loss, A3 cannot create unavailable coolant. Mild cases
   may still benefit from A3; a fast/severe case should be escalated because the
   independent interlock is the backstop.
 - A3 is not a default policy: it can safely quench healthy product while causing
   large quality and coolant cost.
-- Use A4 when uncertainty or apparent severity makes a specific intervention
-  unjustified. Do not use A4 merely to avoid making a reasoned choice.
+- Reserve A4 for a clear fast/severe unmitigable case, an observability failure
+  that prevents safe continued monitoring, or an urgent state with no
+  defensible registered intervention. Do not choose A4 solely because RF classes
+  are close or detector evidence conflicts; propose A0 and let the gate test the
+  uncertainty when the observed plant is stable.
 
 Registered action menu:
 {menu}
@@ -92,7 +102,11 @@ class ProposalBundle:
             retry = ("\n\nThe safety gate REJECTED your first proposal. Make exactly "
                      "one new proposal using this simulator feedback:\n" +
                      rejection_reason + "\nDo not repeat an action that the gate "
-                     "has shown unsafe unless no alternative is defensible.")
+                     "has shown unsafe unless no alternative is defensible. If "
+                     "the feedback names a fallback that passed, prefer that "
+                     "known-passing action. If both A3 and A0 failed, prefer A4 "
+                     "unless the feedback clearly supports a diagnosis-specific "
+                     "alternative.")
         return (
             f"Decision time: {scenario.decision_time:.1f} min\n"
             f"Active frozen detector flags: {flags}\n"

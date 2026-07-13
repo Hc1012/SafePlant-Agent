@@ -1,0 +1,23 @@
+{
+  "mspc_model_hash": "c033df9cc9b7d42fca0ffabf440b1518be9bf3dfa256a2d1a85ef81d79b140ef",
+  "mspc_N": 11,
+  "residual_monitor_hash": "7f4589716a3440fb07467d4fb667220a108178d598aecdb13003a43c46b63abf",
+  "residual_N": 2,
+  "mspc_far9": 0.03996669442131557,
+  "residual_far9": 0.012489592006661115,
+  "score_root": "C:\\Users\\chamh\\Downloads\\safeplant-agent-week6-build\\safeplant-agent\\out\\dataset\\eval",
+  "fit_root": "C:\\Users\\chamh\\Downloads\\safeplant-agent-week6-build\\safeplant-agent\\out\\dataset\\train",
+  "eval_seeds": [
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109
+  ],
+  "results_sha256": "bf5b4035b2bb8ecbfe0634ca847c9ea392a648acee0daf4e06d4372bd8679085"
+}

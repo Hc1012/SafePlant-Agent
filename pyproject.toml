@@ -1,6 +1,6 @@
 [project]
 name = "safeplant-agent"
-version = "0.1.0"
+version = "1.0.0"
 description = "Simulator-gated AI fault diagnosis for chemical process control"
 requires-python = ">=3.11"
 dependencies = [

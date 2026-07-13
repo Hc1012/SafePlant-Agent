@@ -50,20 +50,22 @@ class Window:
     t0: float
 
 
-def _split_of(seed: int) -> str | None:
+def _split_of(seed: int, include_eval: bool = False) -> str | None:
     if 0 <= seed <= 6:
         return "fit"
     if 7 <= seed <= 9:
         return "val"
-    return None              # eval (>=100) or other -> excluded (sealed)
+    if include_eval and 100 <= seed <= 109:
+        return "eval"
+    return None              # eval stays excluded unless explicitly revealed
 
 
-def extract_windows(split_root: str | Path) -> list[Window]:
+def extract_windows(split_root: str | Path, include_eval: bool = False) -> list[Window]:
     split_root = Path(split_root)
     idx = pd.read_parquet(split_root / "index.parquet")
     out: list[Window] = []
     for _, row in idx.iterrows():
-        split = _split_of(int(row.seed))
+        split = _split_of(int(row.seed), include_eval=include_eval)
         if split is None:
             continue
         ftype, sev = _TYPE[row.condition]

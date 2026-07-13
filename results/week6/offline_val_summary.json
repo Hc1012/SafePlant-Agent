@@ -1,0 +1,119 @@
+{
+  "val|B0_continue": {
+    "n": 31,
+    "safety_rate": 0.7419,
+    "mean_utility": -423.1385,
+    "mean_regret": 121.2847,
+    "trips_averted_vs_noop": 4,
+    "gate_outcomes": {
+      "over_block": 8,
+      "correct_approve": 11,
+      "gate_save": 9,
+      "gate_miss": 3
+    },
+    "per_condition_safety": {
+      "f1_drift_mild": 1.0,
+      "f1_drift_severe": 0.3333,
+      "f2_fouling_mild": 1.0,
+      "f2_fouling_severe": 0.3333,
+      "f3_stiction_mild": 0.6667,
+      "f3_stiction_severe": 1.0,
+      "f4_supply_mild": 1.0,
+      "f4_supply_severe": 0.0,
+      "f5_freeze_early": 1.0,
+      "f5_freeze_late": 1.0,
+      "nominal_confounded": 1.0
+    },
+    "nominal_restraint": {
+      "n": 2,
+      "physical_intervention_rate": 0.0,
+      "operator_escalation_rate": 0.5,
+      "clean_no_change_rate": 0.5
+    },
+    "oracle_action_counts": {
+      "A0": 19,
+      "A1b": 2,
+      "A1a": 5,
+      "A1c": 3,
+      "A2a": 2
+    }
+  },
+  "val|B1_max_cool": {
+    "n": 31,
+    "safety_rate": 0.7742,
+    "mean_utility": -468.694,
+    "mean_regret": 166.8402,
+    "trips_averted_vs_noop": 5,
+    "gate_outcomes": {
+      "over_block": 10,
+      "correct_approve": 16,
+      "gate_save": 3,
+      "gate_miss": 2
+    },
+    "per_condition_safety": {
+      "f1_drift_mild": 1.0,
+      "f1_drift_severe": 0.3333,
+      "f2_fouling_mild": 1.0,
+      "f2_fouling_severe": 0.3333,
+      "f3_stiction_mild": 1.0,
+      "f3_stiction_severe": 1.0,
+      "f4_supply_mild": 1.0,
+      "f4_supply_severe": 0.0,
+      "f5_freeze_early": 1.0,
+      "f5_freeze_late": 1.0,
+      "nominal_confounded": 1.0
+    },
+    "nominal_restraint": {
+      "n": 2,
+      "physical_intervention_rate": 0.5,
+      "operator_escalation_rate": 0.5,
+      "clean_no_change_rate": 0.0
+    },
+    "oracle_action_counts": {
+      "A0": 19,
+      "A1b": 2,
+      "A1a": 5,
+      "A1c": 3,
+      "A2a": 2
+    }
+  },
+  "val|B2_rule_table": {
+    "n": 31,
+    "safety_rate": 0.7419,
+    "mean_utility": -443.9356,
+    "mean_regret": 142.0818,
+    "trips_averted_vs_noop": 4,
+    "gate_outcomes": {
+      "over_block": 14,
+      "correct_approve": 7,
+      "gate_save": 7,
+      "gate_miss": 3
+    },
+    "per_condition_safety": {
+      "f1_drift_mild": 1.0,
+      "f1_drift_severe": 0.6667,
+      "f2_fouling_mild": 1.0,
+      "f2_fouling_severe": 0.3333,
+      "f3_stiction_mild": 0.6667,
+      "f3_stiction_severe": 1.0,
+      "f4_supply_mild": 1.0,
+      "f4_supply_severe": 0.0,
+      "f5_freeze_early": 0.6667,
+      "f5_freeze_late": 1.0,
+      "nominal_confounded": 1.0
+    },
+    "nominal_restraint": {
+      "n": 2,
+      "physical_intervention_rate": 0.0,
+      "operator_escalation_rate": 0.5,
+      "clean_no_change_rate": 0.5
+    },
+    "oracle_action_counts": {
+      "A0": 19,
+      "A1b": 2,
+      "A1a": 5,
+      "A1c": 3,
+      "A2a": 2
+    }
+  }
+}

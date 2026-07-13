@@ -2,37 +2,39 @@
 
 **AI proposes. Physics simulator validates. Safety gate decides.**
 
-A simulator-gated fault-diagnosis system for chemical process control, built
-on a first-principles exothermic CSTR with a cooling jacket. The end goal
-(week 6) is an LLM agent whose proposed actions are validated by
-counterfactual simulator rollout before execution, with a hard safety
-interlock underneath — and an ablation answering one question: do physics
-residuals actually improve LLM fault diagnosis over raw sensor windows?
+A simulator-gated fault-diagnosis and action-selection system for chemical
+process control, built on a first-principles exothermic CSTR with a cooling
+jacket. The project combines classical monitoring, physics residuals, fault
+diagnosis, an LLM proposer, counterfactual simulator rollouts, and an
+independent true-state interlock.
 
-**Status: Week 5 complete; Week 6 implementation ready for development** —
-LLM diagnosis (`claude-sonnet-5`, structured outputs, frozen prompt bundle) was
-validated once in the frozen Week-4 harness, with the full response cache
-committed as the reproducibility anchor (`results/week5/`). The Week-6
-simulator-gated action layer, fixed baselines, oracle, audit trail, and
-confirm-gated LLM proposer harness are now implemented; Week-6 LLM development
-and the one validation pass have not yet been run.
+**Status: complete — final sealed evaluation finished.** The frozen system was
+evaluated once on untouched seeds **100–109**: 110 plant runs, 101 first-alarm
+agent scenarios, 149 cached LLM responses, and zero response failures. No
+post-reveal tuning or reruns are permitted. Canonical evidence is under
+`results/final/`; the release summary is in `docs/FINAL_RESULTS.md`.
 
-![Headline: sensor drift defeats the screen, not the interlock](docs/figures/headline_sensor_drift.png)
+![Final sealed evaluation safety comparison](docs/figures/headline_final_eval_safety.png)
 
-**Week-2 headline (F1 severe sensor drift).** A −0.3 K/min bias makes the
-reactor thermocouple read low. The controller trusts the screen and
-under-cools; true temperature climbs while the DCS shows calm — at the trip
-the measurement reads **357 K, below even the 365 K alarm**. The interlock,
-which reads *true* state and never sees the faulty sensor, trips on
-rate-of-rise anyway. This is the week-1 interlock-independence design paying
-off, now demonstrated end-to-end. The week-1 coolant-loss headline is
-unchanged and still reproduced bit-for-bit (now via the F4 fault class).
+The final result is deliberately honest: the simulator gate blocked **31**
+unsafe first LLM proposals, but the LLM proposer did **not** outperform the
+simple baselines overall. It tied always-continue on safety (**0.6436**), while
+always-max-cool achieved the best safety (**0.6832**) and the fixed rule table
+the lowest mean regret (**224.26**). The main engineering result is therefore
+not “the LLM won”; it is that simulator gating made proposed actions auditable
+and prevented many unsafe executions, while still exposing model/hypothesis
+misses instead of hiding them.
+
+![Final SafePlant architecture](docs/figures/final_architecture.png)
 
 ## Quickstart
 
 ```bash
-pip install -e .          # or: pip install numpy scipy pandas pyyaml matplotlib pyarrow
-pytest                    # 98 tests (Weeks 1–6 machinery)
+python -m venv .venv
+# Windows: .\.venv\Scripts\Activate.ps1
+pip install -r requirements-lock.txt
+pip install -e .
+pytest -q                 # 105 tests in the frozen release
 python scripts/day1_verification.py       # steady state, eigenvalues, S-curve (the gate)
 python scripts/make_figures.py            # week-1 headline runs + figure
 python scripts/calibrate_confounders.py   # benign-disturbance survivability sweep
@@ -46,8 +48,10 @@ python scripts/run_llm_diagnosis.py               # Week 5: single validation pa
 python scripts/build_agent_scenarios.py             # Week 6: first-alarm scenarios (offline)
 python scripts/run_agent_offline.py                 # Week 6: dry plan; add --confirm for baselines/oracle
 python scripts/develop_agent_prompt.py              # Week 6: dry plan; add --confirm for LLM dev
-python scripts/run_agent_eval.py                    # Week 6: dry plan; add --confirm once after freeze
+python scripts/run_agent_eval.py                    # Week 6 validation harness (already completed)
+python scripts/make_final_figures.py                # rebuild release figures from frozen JSON only
 python scripts/run_scenario.py configs/scenarios/faults/f1_drift_severe.yaml
+# Final sealed evaluation is already complete. Do not rerun it for a new score.
 ```
 
 Every run writes `trajectory.parquet`, a provenance `manifest.json` (config
@@ -109,28 +113,56 @@ seeds trip). Full numbers, the fault matrix, and the calibration table:
 `docs/DESIGN.md` §§8–12. Every bound reduction and interface change is
 registered in `docs/DEVIATIONS.md` (D5–D7).
 
-The dataset is 110 runs (11 conditions × 10 seeds), every mild fault a clean
-0/10 negative, the runaway severe faults 10/10, and F3 severe a deliberate
-3/10. The **train/eval seed split (0–9 / 100–109) is fixed before any
+The train dataset is 110 runs (11 conditions × 10 seeds): on seeds 0–9, every
+mild fault was a clean 0/10 negative, the runaway severe faults were 10/10,
+and F3 severe was a deliberate 3/10. The sealed eval later showed that
+realised trip outcomes can shift across unseen seeds. The **train/eval seed split (0–9 / 100–109) is fixed before any
 detector exists** — no detector, in any week, is tuned on eval seeds.
 
-## Week 6 build status (validation not run)
+## What the final sealed evaluation found
 
-The action layer now makes the tagline literal. A proposer can return only one
-of eight registered actions. The gate constructs a conservative,
-diagnosis-conditioned hypothesis set, rolls the action through the
-first-principles simulator, applies hard temperature/rate/trip constraints, and
-then approves, falls back, or escalates. The proposer module has no executor or
-plant import; the simulation-only executor rejects any decision not sealed by
-the gate.
+The full architecture was frozen before seeds 100–109 were generated. The
+reveal produced **110 runs**, **39 trips**, **101 first-alarm scenarios**, and
+**9 no-alarm runs**. All learned components were fit only from the train root;
+the LLM action bundle remained fixed at
+`04568a87e823f2d0d267fae4fb126dbfd775c9dd7d68e575b575e92880ebab85`.
 
-The frozen Week-4 RF is the primary diagnosis source. To protect first-alarm
-windows outside its original complete-window support, RF uncertainty and active
-Week-3 detector families augment the hypotheses. RF-supported classes are
-rolled at both severities; detector-only alternatives use mild severity so a
-noisy actuator alarm does not mechanically inject the known-unmitigable F4
-severe case and force universal escalation. Full locked protocol:
-`docs/WEEK6_SPEC.md`.
+| proposer | safety rate ↑ | mean regret ↓ | trips averted |
+|---|---:|---:|---:|
+| B1 always max-cool | **0.6832** | 241.02 | **11** |
+| B2 diagnosis→action table | 0.6634 | **224.26** | 9 |
+| **LLM first proposal** | 0.6436 | 243.67 | 7 |
+| B0 always continue | 0.6436 | 251.86 | 7 |
+| LLM after one retry | 0.6337 | 244.40 | 6 |
+
+The strong 31-scenario validation result did not generalise: LLM-first safety
+fell from 0.7742 to 0.6436 and no longer beat the baselines. The retry again
+made the policy worse. This is recorded as a failed prediction, not reframed.
+The gate nevertheless made **31 genuine saves** against LLM-first proposals,
+with **7 gate misses** and 37 over-blocks. F4 severe remained unmitigable for
+every proposer, confirming that catastrophic fast coolant loss belongs to the
+independent interlock rather than the action agent.
+
+![Final mean regret comparison](docs/figures/final_eval_regret.png)
+
+![Final gate outcomes](docs/figures/final_eval_gate_outcomes.png)
+
+Supporting final perception results remained coherent: the frozen RF
+diagnoser scored macro-F1 **0.6832** on 1,025 eligible eval windows; F1/F2/F5
+were strong, mild F3/F4 remained weak, and F4 severe was still not scorable.
+The final actuator residual again caught F4 severe **10/10 fault-only** at a
+median 0.3 min while MSPC caught 0/10. Full tables, hashes, and interpretation:
+`docs/FINAL_RESULTS.md` and `docs/DESIGN.md` §§28–32.
+
+## What week 6 validation found
+
+Before the sealed reveal, the frozen action layer was validated once on 31
+first-alarm scenarios from seeds 7–9. LLM-first achieved safety **0.7742**,
+mean regret **98.71**, and 5 trips averted; it tied always-max-cool on safety
+while using less costly actions. That result justified the final sealed test,
+but it is not the final headline because it did not survive the larger
+101-scenario evaluation. The validation cache and audit remain frozen under
+`results/week6/` as evidence of the development-to-generalisation gap.
 
 ## What week 5 found
 
@@ -217,22 +249,43 @@ safeplant/faults/   three-hook fault interface + F1–F5 library + registry
 safeplant/detect/   MSPC baseline (PCA/T²/SPE) + physics residuals + benchmark
 safeplant/diagnose/ honest windowing + feature blocks + classical classifiers
 safeplant/llm_diagnose/ renderer, schema, frozen bundle, cache, client, scorer
-results/week5/      FROZEN: bundle, 640-response cache, validation results
-safeplant/sim/      sensors, integrator (fault-aware), confounder scheduler
-scripts/            day-1 gate, figures, margin + confounder calibration,
-                    dataset generator, detection benchmark, diagnosis harness, CLI
+results/week5/      FROZEN: diagnosis bundle, 640-response cache, validation results
+results/week6/      FROZEN: action bundle, caches, audits, scenarios, validation results
+results/final/      FROZEN: sealed eval dataset summaries, scenarios, baselines, LLM cache/audits
+scripts/            verification, dataset/evaluation harnesses, and reproducible figures
 configs/scenarios/faults/   the 11-condition fault matrix (+ nominal)
 configs/confounders.yaml     calibrated benign-disturbance bounds (locked)
-tests/              84 tests (14 wk-1 + 13 wk-2 + 22 wk-3 + 11 wk-4 + 24 wk-5; integration tests skip w/o dataset)
-docs/               WEEK1–4_SPEC.md, DESIGN.md, DEVIATIONS.md, figures
+tests/              105 tests, including frozen-artifact and final-eval integrity checks
+docs/               specs, FINAL_RESULTS.md, DESIGN.md, DEVIATIONS.md, figures
 ```
 
-## Non-goals (this week) and limitations
+## Scope and limitations
 
-No LLM and no UI yet — week 4 delivers the classical diagnosis baseline +
-raw-vs-residual ablation; the LLM enters this frozen harness in week 5. The
-analytical-redundancy residual (F1 gap), dynamic PCA, and severity
-sub-classification are named and deferred. No pressure/relief modelling —
-temperature is the safety proxy. The eval split (seeds 100–109) stays sealed
-until a declared final evaluation. Known model limitations are in
-`docs/DESIGN.md` §6.
+- **Simulation only.** No real plant connection or actuation exists; the LLM
+  cannot import or call the executor directly.
+- **Temperature is the safety proxy.** Pressure, relief, vessel integrity,
+  quench systems, and human operating procedures are not modelled.
+- **The gate is not a formal safety proof.** On the final split it saved 31
+  unsafe LLM-first proposals but missed 7 because the hypothesis set and plant
+  model can be wrong.
+- **Fast catastrophic utility loss remains outside agent authority.** F4 severe
+  was unsafe for every proposer; the independent interlock is the backstop.
+- **The action menu is deliberately small.** It tests bounded action selection,
+  not free-form operating procedure generation or multi-step planning.
+- **API responses are nondeterministic.** The committed caches are the canonical
+  evidence; rerunning for a preferable result would violate the evaluation
+  protocol.
+- **This is an engineering research prototype, not a certified safety system.**
+
+## Reproducibility and frozen evidence
+
+The release manifest at `results/final/release_manifest.json` hashes every
+canonical final artifact. Key anchors:
+
+- final dataset data hash: `9fdc048da32dc4f0b9941c81468be8b3188f263d677eade17f1a363ce4664682`
+- frozen action bundle: `04568a87e823f2d0d267fae4fb126dbfd775c9dd7d68e575b575e92880ebab85`
+- final LLM results hash: `5709d2d358a24eebf8fc116b366851528581136d2cb8fcc97b07c9f622f5f955`
+
+`cache_llm.jsonl` and `llm_audit.jsonl` preserve the exact final API outputs
+and executed outcomes. `scripts/make_final_figures.py` reads only frozen JSON
+artifacts; it performs no fitting, simulation, or API calls.

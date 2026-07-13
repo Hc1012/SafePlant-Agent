@@ -1,0 +1,29 @@
+{
+  "eval_seeds": [
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109
+  ],
+  "conditions": [
+    "f1_drift_mild",
+    "f1_drift_severe",
+    "f2_fouling_mild",
+    "f2_fouling_severe",
+    "f3_stiction_mild",
+    "f3_stiction_severe",
+    "f4_supply_mild",
+    "f4_supply_severe",
+    "f5_freeze_early",
+    "f5_freeze_late",
+    "nominal_confounded"
+  ],
+  "frozen_bundle_hash": "04568a87e823f2d0d267fae4fb126dbfd775c9dd7d68e575b575e92880ebab85",
+  "status": "eval_reveal_started"
+}

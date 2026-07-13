@@ -1,0 +1,147 @@
+{
+  "model": "random_forest",
+  "features": "raw+residual",
+  "fit_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "eval_seeds": [
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109
+  ],
+  "n_eval_windows": 1025,
+  "macro_f1": 0.6832,
+  "per_class_recall": {
+    "nominal": 0.65,
+    "F1": 0.886,
+    "F2": 0.81,
+    "F3": 0.463,
+    "F4": 0.306,
+    "F5": 1.0
+  },
+  "per_severity_recall": {
+    "F1_mild": {
+      "n": 120,
+      "recall": 0.917
+    },
+    "F1_severe": {
+      "n": 47,
+      "recall": 0.809
+    },
+    "F2_mild": {
+      "n": 101,
+      "recall": 0.782
+    },
+    "F2_severe": {
+      "n": 15,
+      "recall": 1.0
+    },
+    "F3_mild": {
+      "n": 120,
+      "recall": 0.258
+    },
+    "F3_severe": {
+      "n": 94,
+      "recall": 0.723
+    },
+    "F4_mild": {
+      "n": 108,
+      "recall": 0.306
+    },
+    "F5_early": {
+      "n": 120,
+      "recall": 1.0
+    },
+    "F5_late": {
+      "n": 60,
+      "recall": 1.0
+    }
+  },
+  "confusion": [
+    [
+      156,
+      0,
+      23,
+      41,
+      18,
+      2
+    ],
+    [
+      8,
+      148,
+      7,
+      3,
+      1,
+      0
+    ],
+    [
+      17,
+      1,
+      94,
+      3,
+      1,
+      0
+    ],
+    [
+      83,
+      0,
+      19,
+      99,
+      12,
+      1
+    ],
+    [
+      56,
+      0,
+      13,
+      6,
+      33,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      180
+    ]
+  ],
+  "classes": [
+    "nominal",
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "F5"
+  ],
+  "support_by_condition_severity": {
+    "f1_drift_mild|mild": 120,
+    "f1_drift_severe|severe": 47,
+    "f2_fouling_mild|mild": 101,
+    "f2_fouling_severe|severe": 15,
+    "f3_stiction_mild|mild": 120,
+    "f3_stiction_severe|severe": 94,
+    "f4_supply_mild|mild": 108,
+    "f5_freeze_early|early": 120,
+    "f5_freeze_late|late": 60,
+    "nominal_confounded|nominal": 240
+  },
+  "not_scorable": [
+    "f4_supply_severe"
+  ],
+  "results_sha256": "b72c3aa4aa707fc1505c72ef7dd31040cc3faf460a1e8b4c871059279d953dbe"
+}

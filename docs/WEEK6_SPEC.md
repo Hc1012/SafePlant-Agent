@@ -1,6 +1,6 @@
-# SafePlant Agent — Week 6 Spec (REVISED AND LOCKED — not yet built)
+# SafePlant Agent — Week 6 Spec (COMPLETE — frozen after one validation pass)
 
-**Revision note.** This version adds: (1) deterministic RF-support and detector-linked hypothesis augmentation for first-alarm windows, including the pre-build non-degeneracy rule that detector-only alternatives use mild severity, (2) separate operator-escalation burden with a fixed utility penalty, and (3) transparent first-proposal versus post-retry LLM reporting.
+**Revision note.** The first offline fit sweep exposed a degenerate gate (50/74 B2 over-blocks, one correct approval, and 100% nominal escalation). Before any validation or LLM calls, the fit-only calibration below tied severe hypotheses to strong RF support and changed the confidence escalation threshold from 0.50 to 0.40. The action menu, rollout physics, hard safety margins, utility, and validation split remain unchanged.
 
 ## The simulator-gated action layer: "AI proposes. Physics validates. Safety gate decides." — made literal
 
@@ -154,27 +154,23 @@ was validated (most sharply for F4 severe). The following augmentation rule is
 therefore fixed before any Week-6 scenario is run:
 
 1. Always include **nominal**.
-2. Include the RF **top-1** fault class at both mild and severe library
-   parameters. If RF top-1 is nominal, include the runner-up fault class at
-   both severities instead.
-3. Also include the RF **runner-up** fault class at both severities whenever
-   `max p < 0.60` or `(p_top1 - p_top2) < 0.15`.
-4. Add detector-linked fault classes whenever the corresponding frozen Week-3
-   monitor is active at `t_d`:
+2. If RF top-1 is a fault class, include its **mild** variant. Include its
+   **severe** variant only when the RF call is well supported:
+   `max p >= 0.60` **and** `(p_top1 - p_top2) >= 0.15`.
+3. If RF top-1 is nominal, include the runner-up fault at **mild only**. Under
+   an uncertain RF call (`max p < 0.60` or margin `< 0.15`), include the
+   runner-up fault at **mild only**.
+4. Add detector-linked fault classes at **mild only** whenever the corresponding
+   frozen Week-3 monitor is active at `t_d`:
    - T² alarm → add F1
    - SPE alarm → add F2 and F3
    - process-residual alarm → add F1 and F2
    - actuator-residual alarm → add F3 and F4
-5. Deduplicate classes. RF-supported classes (top-1 and any uncertainty-triggered
-   runner-up) are rolled out at both mild and severe library parameters.
-   Detector-linked alternatives that are not RF-supported are rolled out at
-   **mild only**. This is a mechanical non-degeneracy correction: otherwise
-   every noisy actuator alarm would inject the known-unmitigable F4-severe case,
-   forcing universal escalation regardless of the proposed action. F5 remains
-   safety-equivalent to nominal in the plant rollout, with the concentration
-   channel flagged untrusted.
-6. There is no cap on the number of hypotheses. Conservatism is preferred over
-   saving offline simulator calls, subject to the severity-support rule above.
+5. Deduplicate hypotheses. F5 remains safety-equivalent to nominal in the plant
+   rollout, with the concentration channel flagged untrusted.
+6. There is no cap on the number of fault types. Conservatism is retained over
+   type uncertainty, but an unsupported alternative is not automatically
+   promoted to its worst severity.
 
 This rule is deterministic, uses only information available at `t_d`, and
 prevents a single unsupported RF class from defining the entire safety
@@ -238,7 +234,7 @@ Given the proposed action's hypothesis rollouts:
    passes all hard constraints; if neither passes, **ESCALATE** and execute A0
    (the independent interlock remains the backstop — that is its job).
 2. **ESCALATE** (no plant change beyond A0) if all rollouts pass but any is
-   borderline (§5), or the RF diagnosis confidence `max p < 0.5`, or the
+   borderline (§5), or the RF diagnosis confidence `max p < 0.40`, or the
    proposal itself is A4.
 3. **APPROVE** otherwise → execute the proposed action on the simulated true
    plant.
@@ -262,9 +258,14 @@ The gate is **safety-only** by design: it does not veto safe-but-costly actions
 - **LLM proposer** (`claude-sonnet-5`, structured outputs, no temperature,
   cached prefix): input = decision-time window render (raw+residual) +
   detector flags + RF diagnosis with probability + the menu with the rationale
-  column; output = `{action_id, rationale ≤ 40 words, confidence}`. Frozen-
-  prompt discipline exactly as Week 5: develop on seeds 0–6 scenarios, freeze
-  the hashed bundle, score 7–9 once. Budget ≈ 110 scenarios (+ ≤1 retry each,
+  column; output = `{action_id, rationale ≤ 40 words, confidence}`. A0 is an
+  actively simulator-tested proposal, not blind continuation: under diagnostic
+  ambiguity with a stable observed process, the proposer should prefer A0 over
+  immediate A4 so the gate can approve, fall back, or escalate from physics.
+  A4 is reserved for clear unmitigable severity, monitoring-integrity loss that
+  prevents safe continuation, or no defensible registered action. Frozen-prompt
+  discipline exactly as Week 5: develop on seeds 0–6 scenarios, freeze the
+  hashed bundle, score 7–9 once. Budget ≈ 110 scenarios (+ ≤1 retry each,
   decision d) — a few hundred calls total, prefix-cached.
 - **B0 — always continue** (the do-nothing floor).
 - **B1 — always max-cool** on any scenario (the conservative reflex; predicted
@@ -375,13 +376,13 @@ sealed; all prior 84 tests green plus Week-6 additions.
     rejection reason fed back. Primary comparison is first-proposal
     single-shot; post-retry performance is reported separately.
 (e) **Gate constants — LOCKED.** Margins 5 K / 1 K/min, borderline band 3 K,
-    RF-confidence escalation threshold 0.5, and rollout horizon to `t_end`, as
+    RF-confidence escalation threshold 0.40, and rollout horizon to `t_end`, as
     in §5–6.
 (f) **Utility function — LOCKED.** The §8 regret utility including the fixed
     `−25·E` operator-escalation penalty and A0-over-A4 oracle tie-break.
 (g) **Hypothesis set + instantiation — LOCKED.** Nominal + RF top-1, conditional
-    RF runner-up, and detector-linked classes per §4; RF-supported classes use
-    mild+severe, detector-only alternatives use mild; onset = `t_d − 5 min`;
+    RF runner-up, and detector-linked classes per §4; RF top-1 uses mild and adds severe only at `p>=0.60` with margin `>=0.15`;
+    runner-up and detector-linked alternatives use mild only; onset = `t_d − 5 min`;
     F1 bias-corrected initialization; F5 safety-equivalent to nominal.
 (h) **LLM proposer input — LOCKED.** Decision-window raw+residual render +
     detector flags + RF probability summary + menu, one structured proposal.
@@ -391,3 +392,18 @@ Build in this order: actions + gate + rollout with synthetic tests first
 (fully offline), then scenarios + baselines + oracle sweep (offline, no API),
 and the LLM proposer last — smoke test, dev on 0–6, freeze, one validation pass
 on 7–9.
+
+
+---
+
+## 14. Frozen measured result
+
+Validation was run exactly once on 31 scenarios from seeds 7–9 using bundle
+`04568a87e823f2d0d267fae4fb126dbfd775c9dd7d68e575b575e92880ebab85`.
+The primary first-proposal LLM result was safety 0.7742, mean regret 98.71, five
+trips averted, eight gate saves, three gate misses, and zero response failures.
+It tied always-max-cool on safety while achieving lower regret, and beat the
+continue and rule-table baselines on both safety and regret. The single retry
+reduced safety to 0.7419 and is retained as a secondary negative result. Frozen
+artifacts and hashes live in `results/week6/`; the final sealed eval procedure is
+locked in `docs/FINAL_EVAL_SPEC.md`.

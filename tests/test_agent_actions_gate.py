@@ -47,7 +47,7 @@ def test_borderline_or_low_confidence_escalates():
     assert d.decision == ESCALATE
     assert d.executed_action_id == "A0"
 
-    d2 = evaluate_proposal(Proposal("A0", "monitor", 0.4), [_h()], 0.49,
+    d2 = evaluate_proposal(Proposal("A0", "monitor", 0.4), [_h()], 0.39,
                            lambda a, h: _r(a, h))
     assert d2.decision == ESCALATE
 

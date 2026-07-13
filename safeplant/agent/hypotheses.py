@@ -64,41 +64,64 @@ def build_hypotheses(rf_probabilities: dict[str, float],
                      detector_flags: dict[str, bool]) -> list[Hypothesis]:
     """Deterministic support-aware augmentation rule.
 
-    RF-supported classes (top-1 and an uncertainty-triggered runner-up) are
-    represented at both severities. Detector-family links add the *mild*
-    alternative only unless RF also supports that class. This preserves a
-    plausible missed-class guard without making every noisy actuator alarm
-    automatically include the known-unmitigable F4-severe hypothesis and thus
-    degenerate into universal escalation.
+    The fit-split dry run showed that assigning *both* severities to every RF
+    top-1/runner-up class made the gate nearly vacuous: an uncertain alternative
+    severe fault could veto almost every action.  Severity is therefore tied to
+    diagnostic support rather than class membership alone:
+
+    * nominal is always present;
+    * the RF top-1 fault is always represented at mild severity;
+    * its severe variant is included only when the RF call is well supported
+      (top probability >= 0.60 and top1-top2 margin >= 0.15);
+    * an uncertainty-triggered runner-up and detector-linked alternatives are
+      represented at mild severity only.
+
+    This remains conservative about fault *type* while avoiding an unsupported
+    worst-case severity assumption.  The rule is frozen before validation.
     """
     probs = {c: float(rf_probabilities.get(c, 0.0)) for c in CLASSES}
     ranked = sorted(CLASSES, key=lambda c: (-probs[c], CLASSES.index(c)))
     top1, top2 = ranked[0], ranked[1]
-    full_severity: set[str] = set()
+    margin = probs[top1] - probs[top2]
 
-    primary = top2 if top1 == "nominal" else top1
-    full_severity.add(primary)
+    mild_classes: set[str] = set()
+    severe_classes: set[str] = set()
 
-    if probs[top1] < 0.60 or (probs[top1] - probs[top2]) < 0.15:
+    if top1 == "nominal":
+        # A nominal top-1 still needs one plausible fault guard, but the RF has
+        # not supplied enough evidence to justify its severe variant.
+        if top2 != "nominal":
+            mild_classes.add(top2)
+    else:
+        mild_classes.add(top1)
+        if probs[top1] >= 0.60 and margin >= 0.15:
+            severe_classes.add(top1)
+
+    # Under an uncertain RF call, retain the runner-up as a mild guard only.
+    if probs[top1] < 0.60 or margin < 0.15:
         runner = top2
         if runner == "nominal":
             runner = next(c for c in ranked[2:] if c != "nominal")
-        full_severity.add(runner)
+        mild_classes.add(runner)
 
-    detector_mild: set[str] = set()
+    # Frozen Week-3 detector families add mechanistically plausible mild
+    # alternatives.  They never manufacture unsupported severe hypotheses.
     for detector, classes in DETECTOR_LINKS.items():
         if bool(detector_flags.get(detector, False)):
-            detector_mild.update(classes)
+            mild_classes.update(classes)
 
     out = [Hypothesis("nominal", "nominal", "nominal", None)]
     for cls in CLASSES:
         if cls == "nominal":
             continue
-        if cls in full_severity:
-            out.extend(_fault_hypotheses(cls))
-        elif cls in detector_mild:
-            spec = FAULT_SPECS[(cls, "mild")]
+        if cls in mild_classes:
             out.append(Hypothesis(
                 hypothesis_id=f"{cls}_mild", fault_type=cls, severity="mild",
-                fault_spec=spec, concentration_untrusted=cls == "F5"))
+                fault_spec=FAULT_SPECS[(cls, "mild")],
+                concentration_untrusted=cls == "F5"))
+        if cls in severe_classes:
+            out.append(Hypothesis(
+                hypothesis_id=f"{cls}_severe", fault_type=cls, severity="severe",
+                fault_spec=FAULT_SPECS[(cls, "severe")],
+                concentration_untrusted=cls == "F5"))
     return out
