@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SafePlant · Outcome explorer</title>
+<style>
+:root{--ink:#142c36;--muted:#496370;--line:#cbd9da;--accent:#00675e;--bg:#f4f7f6;--blue:#d9e9ff;--good:#c6eee2;--bad:#ffd5bd;--stable:#e3eaed}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}a{color:var(--accent);text-underline-offset:3px}
+header{background:#122d39;color:white}header div,main,footer{max-width:1170px;margin:auto;padding:0 28px}
+header div{display:flex;align-items:center;gap:12px;height:65px}header a{margin-left:auto;color:#bcf3e4;font-size:14px}header strong{font-size:19px;letter-spacing:-.5px}
+svg{width:28px;height:36px} .kicker,.label{font:700 12px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+main{padding-top:35px}h1{font-size:clamp(30px,4vw,46px);letter-spacing:-.045em;margin:6px 0 10px;line-height:1.1}p{margin:6px 0 14px}h2{font-size:20px;letter-spacing:-.02em;line-height:1.25;margin:0 0 8px}
+.lead{font-size:17px;color:var(--muted);max-width:820px}.controls{display:flex;gap:15px;flex-wrap:wrap;align-items:end;margin:23px 0 18px}
+label{font-size:14px;font-weight:650;display:grid;gap:5px}button,select{font:inherit;color:inherit;background:white;border:1px solid #9ab0b6;border-radius:7px;padding:10px 13px;cursor:pointer;min-height:44px}
+button:hover{border-color:var(--accent);background:#effaf6}select{min-width:220px}button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #e27a37;outline-offset:3px}
+.controls button{font-size:14px;border:0;background:transparent;color:var(--accent);text-decoration:underline}
+.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;align-items:start}.panel{padding:24px;background:white;border:1px solid var(--line);border-radius:14px;min-width:0}
+.summary{display:flex;gap:10px;align-items:center;margin:20px 0 12px;font-size:14px}.summary b{font-variant-numeric:tabular-nums;display:block;font-size:36px;line-height:1.1;letter-spacing:-.05em}.arrow{font-size:23px;color:#668}
+.net{margin-left:auto;border-left:1px solid var(--line);padding-left:16px}.spectrum{height:12px;display:flex;border-radius:3px;overflow:hidden;margin:18px 0}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:9px}.choice{text-align:left;position:relative;padding:12px 14px;border:2px solid transparent;font-weight:600;font-size:14px}.choice b{display:block;font-size:26px;font-variant-numeric:tabular-nums}.choice:disabled{cursor:default;opacity:.6}.choice[aria-pressed=true]{border-color:var(--ink)}
+.choice[aria-pressed=true]::after{content:"✓";position:absolute;right:10px;top:8px}
+.sub{font-size:14px;color:var(--muted)}.flow{margin:15px 0}.step{border-left:2px solid #9fc4bf;position:relative;padding:0 0 16px 18px;margin-left:6px}.step:last-child{padding-bottom:0;border-color:transparent}
+.step:before{content:"";background:var(--accent);border:3px solid white;border-radius:50%;width:10px;height:10px;position:absolute;left:-9px;top:5px}
+.step strong{display:block;line-height:1.4}.pass,.fail{display:inline-block;border-radius:4px;padding:3px 7px;font-size:13px;font-weight:650;white-space:nowrap;background:var(--good);color:#004d41}.fail{background:var(--bad);color:#803601}
+#trace{overflow-wrap:anywhere}.nav{display:flex;gap:6px;align-items:center;justify-content:space-between;margin:14px 0}.nav select{min-width:0;width:100%;font-size:14px}.nav button{font-size:19px;padding:5px 13px}
+.key{font:12px/1.5 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;color:var(--muted)}.why{background:#eef5f5;padding:12px;border-radius:6px;margin:12px 0}
+.note,details{margin-top:16px;border-top:1px solid var(--line);padding-top:15px}.note{font-size:15px}.note strong{color:var(--accent)}
+summary{cursor:pointer;font-weight:650}.scroll{overflow:auto}.compare{margin:20px 0}table{font-size:14px;width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:right}
+td,th{padding:10px 8px;border-bottom:1px solid #dde7ea}td:first-child,th:first-child{text-align:left}th{font-size:13px;color:var(--muted)}tr.active{background:#e1f2ec}
+footer{font-size:14px;color:var(--muted);padding-bottom:34px}footer a{margin-right:12px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.panel{padding:18px}main,header div,footer{padding-left:16px;padding-right:16px}.controls{gap:10px}.controls label{flex:1;min-width:200px}.controls select{width:100%;min-width:0}.choice{padding:9px;font-size:13px}.summary b{font-size:30px}.summary{gap:8px}.net{padding-left:10px}.lead{font-size:16px}th,td{padding:8px 5px}.nav button{padding-inline:11px}}
+</style></head>
+<body>
+<header><div><svg viewBox="0 0 32 36" fill="none" stroke="#7fdfcc" stroke-width="2" aria-hidden="true"><path d="M5 7H27V24Q27 32 16 32Q5 32 5 24Z M16 2V22 M10 22H22 M1 12H5 M27 26H31 M5 15Q10 12 16 15T27 15"/></svg><strong>SafePlant</strong><a href="https://github.com/Hc1012/SafePlant-Agent">Project on GitHub ↗</a></div></header>
+<main>
+<div class="kicker">Reactor simulation / Recorded evaluation</div>
+<h1>What happened after the safety check?</h1>
+<p class="lead">Compare a proposed action with the final choice in the same simulated fault. A rejected proposal can still leave the reactor outside the study’s limits.</p>
+<noscript>This local explorer needs JavaScript. The project README includes the same outcome table.</noscript>
+<div class="controls"><label>Proposal method<select id="method"></select></label><label>Scenario group<select id="fault"><option value="">All scenarios</option></select></label><button id="reset">Reset view</button></div>
+<div class="grid">
+<section class="panel"><h2 id="overview">Paired outcomes</h2><div class="sub" id="scope"></div>
+<div class="summary" aria-live="polite"><div><b id="before"></b>Initial passes</div><span class="arrow" aria-hidden="true">→</span><div><b id="after"></b>Final passes</div><div class="net"><b id="delta"></b>Net change</div></div>
+<div id="bar" class="spectrum" aria-hidden="true"></div>
+<p class="sub">Select an outcome to inspect its cases.</p><div id="choices" class="choices"></div>
+<div class="note" id="note"></div><details><summary>How to read a pass</summary>
+<p class="sub">The evaluator simulates each action with the recorded fault. A pass requires no trip and a peak temperature of at most 380 K. The screen uses different criteria and a set of hypothesised faults. Only the evaluator knows the recorded fault.</p>
+<p class="sub">Escalation is represented by continuing control (A0). No person intervenes in this simulation. The retry method keeps the first proposal when there was no retry.</p></details>
+</section>
+<section class="panel"><div class="label" id="caseLabel"></div><div class="nav"><button id="previous" aria-label="Previous case">←</button><select id="case" aria-label="Recorded case"></select><button id="next" aria-label="Next case">→</button></div><div id="trace" aria-live="polite"></div></section>
+</div>
+<section class="panel compare"><h2>Compared on the same scenarios</h2><p class="sub">The table follows the scenario group. Each row uses the same recorded cases.</p><div class="scroll"><table><thead><tr><th scope="col">Method</th><th scope="col">Initial passes</th><th scope="col">Gained</th><th scope="col">Lost</th><th scope="col">Final passes</th></tr></thead><tbody id="compare"></tbody></table></div>
+<p class="sub">This is a retrospective count from saved data. It does not establish that one policy is generally safer. A proposal can pass the simulation yet perform poorly on other metrics.</p></section>
+</main>
+<footer>Joseph Chames · Simulation study only · No live controls or network requests<br>
+<a href="https://github.com/Hc1012/SafePlant-Agent/tree/master/results/final">Source logs</a><a href="https://github.com/Hc1012/SafePlant-Agent/blob/master/docs/OUTCOMES.md">Analysis notes</a></footer>
+<script type="application/json" id="audit"><!--AUDIT_DATA--></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const data = JSON.parse($('audit').textContent);
+const titles = {LLM_first:'LLM · First proposal',B0_continue:'Continue',B1_max_cool:'Maximum cooling',B2_rule_table:'Fixed rule table',LLM_post_retry:'LLM · Retry allowed'};
+const groups = {f1:'Sensor drift',f2:'Fouling',f3:'Valve stiction',f4:'Coolant supply',f5:'Analyser freeze',nominal:'Nominal with disturbances'};
+const actions = {A0:'Continue control',A1a:'Hold near nominal flow',A1b:'Moderate extra cooling',A1c:'Strong extra cooling',A2a:'Lower target by 3 K',A2b:'Lower target by 6 K',A3:'Maximum cooling',A4:'Request escalation'};
+const labels = ['Fail → Fail','Fail → Pass','Pass → Fail','Pass → Pass'];
+const colors = ['#e3eaed','#c6eee2','#ffd5bd','#d9e9ff'];
+const reason = {gate_miss:'The proposal passed screening but failed in the recorded fault.',gate_save:'The gate declined a proposal that failed under the recorded fault.',over_block:'The gate declined a proposal that passed under the recorded fault.',correct_approve:'The gate approved a proposal that also passed under the recorded fault.'};
+const text = (tag,content,cls='')=>{const e=document.createElement(tag);e.textContent=content;e.className=cls;return e};
+const option = (id,v,t)=>$(id).add(new Option(t,v));
+Object.entries(titles).forEach(([k,v])=>option('method',k,v));
+Object.entries(groups).forEach(([k,v])=>option('fault',k,v));
+let selected=1, cases=[];
+function rows(method){
+ return data.methods[method].map(([line,a,p,verdict,decision,b,f,tag,peak,trip,why],i)=>{
+   const id=data.ids[i], [condition,suffix]=id.split('__');
+   const parts=condition.split('_'), group=parts[0];
+   const name=groups[group]+(group==='nominal'?'':' · '+parts.at(-1))+' / '+suffix.split('-')[0].slice(1);
+   return {id,name,group,line,a,p,verdict,decision,b,f,tag,peak,trip,why,type:p*2+f};
+ }).filter(r=>!$('fault').value||r.group===$('fault').value)
+}
+function stats(rr){
+ const n=[0,0,0,0];rr.forEach(r=>n[r.type]++);
+ return {n,before:n[2]+n[3],after:n[1]+n[3]};
+}
+function show(index){
+ const r=cases[index];if(!r)return;
+ $('case').selectedIndex=index;
+ $('caseLabel').textContent='Case '+(index+1)+' of '+cases.length+' / '+labels[r.type];
+ const trace=$('trace');trace.replaceChildren();
+ function step(label,desc,pass){
+   const line=text('div','','step');line.append(text('div',label,'sub'),text('strong',desc));
+   if(pass!==undefined)line.append(text('span',pass?'Pass':'Fail',pass?'pass':'fail'));
+   trace.append(line);
+ }
+ step('Proposed action',r.a+' · '+actions[r.a],r.p);
+ step('Gate verdict',{APPROVE:'Approved',REJECT:'Rejected',ESCALATE:'Escalated'}[r.verdict]);
+ const path=r.decision==='ESCALATE'?'Escalation':r.verdict==='REJECT'?'Fallback approved':'Original action';
+ step(path,r.b+' · '+actions[r.b],r.f);
+ trace.append(text('p','Final peak '+r.peak.toFixed(2)+' K  ·  '+(r.trip?'Trip recorded':'No trip'),'sub'));
+ const detail=text('div','','why');
+ detail.append(text('strong',reason[r.tag]),text('div',r.decision==='ESCALATE'?'Escalation reverts to A0 in the model. No human response is simulated.':r.type===1?'The selected fallback passed under the recorded fault.':r.type===0?'The final choice also failed.':'','sub'));
+ trace.append(detail);
+ const log=text('details','');log.append(text('summary','Gate log'),text('p',data.reasons[r.why],'key'));trace.append(log);
+ const file=$('method').value.startsWith('LLM')?'llm_audit.jsonl':'offline_audit.jsonl';
+ trace.append(text('p',file+' · line '+r.line+' · '+r.id,'key'));
+}
+function render(preferred){
+ const method=$('method').value, rr=rows(method), {n,before,after}=stats(rr);
+ if(!n[selected])selected=[1,2,0,3].find(i=>n[i]);
+ $('scope').textContent=rr.length+' recorded scenarios · '+titles[method];
+ $('before').textContent=before;$('after').textContent=after;$('delta').textContent=(after>before?'+':'')+(after-before);
+ $('choices').replaceChildren();$('bar').replaceChildren();
+ for(const t of [1,2,3,0]){
+    const seg=text('div','');seg.style.width=(n[t]/rr.length*100)+'%';seg.style.background=colors[t];$('bar').append(seg);
+    const btn=text('button',labels[t],'choice');btn.style.background=colors[t];btn.disabled=!n[t];btn.setAttribute('aria-pressed',String(selected===t));btn.append(text('b',n[t]));
+    btn.onclick=()=>{selected=t;render();$('choices').querySelector('[aria-pressed=true]').focus()};$('choices').append(btn)
+ }
+ const d=rr.filter(x=>x.tag==='gate_save'), esc=d.filter(x=>x.decision==='ESCALATE'), ok=d.filter(x=>x.f);
+ $('note').replaceChildren(text('strong',d.length+' unsafe proposals declined'),text('p',d.length?
+   (d.length-esc.length)+' went to an approved fallback and '+esc.length+' to escalation. Across those '+d.length+' cases, '+ok.length+' final outcomes passed.':'There were no declined unsafe proposals in this selection.'));
+ cases=rr.filter(r=>r.type===selected);$('case').replaceChildren();cases.forEach((r,i)=>option('case',i,r.name));
+ $('previous').disabled=$('next').disabled=cases.length<2;
+ show(Math.max(0,cases.findIndex(r=>r.id===preferred)));
+ $('compare').replaceChildren();
+ for(const [m,label] of Object.entries(titles)){
+    const s=stats(rows(m)), tr=text('tr','',m===method?'active':'');
+    tr.append(text('td',label),...[s.before,s.n[1],s.n[2],s.after].map(v=>text('td',v)));$('compare').append(tr)
+ }
+}
+$('case').onchange=()=>show($('case').selectedIndex);
+$('previous').onclick=()=>show(($('case').selectedIndex+cases.length-1)%cases.length);
+$('next').onclick=()=>show(($('case').selectedIndex+1)%cases.length);
+$('method').onchange=$('fault').onchange=()=>render(cases[$('case').selectedIndex]?.id);
+$('reset').onclick=()=>{$('method').selectedIndex=0;$('fault').selectedIndex=0;selected=1;render()};
+render();
+</script></body></html>

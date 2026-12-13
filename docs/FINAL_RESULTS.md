@@ -40,7 +40,8 @@ For LLM first proposals, the gate produced:
 - 37 over-blocks
 - 7 gate misses: proposed action approved but truly unsafe
 
-The gate reduced risk substantially, but it did not guarantee safety. Its
+These counts describe proposal screening. The [post hoc paired comparison](OUTCOMES.md)
+finds four improved outcomes and two worsened outcomes across the 101 first proposals. Its
 remaining failure mode is structural: a counterfactual test can only protect
 against faults and dynamics represented in the hypothesis set and simulator.
 The independent interlock remains necessary.

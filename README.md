@@ -2,41 +2,51 @@
 
 [![Tests](https://github.com/Hc1012/SafePlant-Agent/actions/workflows/tests.yml/badge.svg)](https://github.com/Hc1012/SafePlant-Agent/actions/workflows/tests.yml)
 
-**AI proposes. Physics simulator validates. Safety gate decides.**
+**Joseph Chames** · Chemical process simulation · Fault diagnosis · AI evaluation
 
-A simulator-gated fault-diagnosis and action-selection system for chemical
-process control, built on a first-principles exothermic CSTR with a cooling
-jacket. The project combines classical monitoring, physics residuals, fault
-diagnosis, an LLM proposer, counterfactual simulator rollouts, and an
-independent true-state interlock.
+Would a language model make better decisions than fixed rules when a simulated reactor develops a fault? Across 101 first alarms, the system met the study’s safety criterion in **65 cases with the LLM**, **67 with a rule table** and **69 with a fixed cooling policy**. All three used the same screen.
 
-**Status: complete — final sealed evaluation finished.** The frozen system was
-evaluated once on untouched seeds **100–109**: 110 plant runs, 101 first-alarm
-agent scenarios, 149 cached LLM responses, and zero response failures. No
-post-reveal tuning or reruns are permitted. Canonical evidence is under
-`results/final/`; the release summary is in `docs/FINAL_RESULTS.md`.
+[Inspect two cases on GitHub](docs/OUTCOMES.md) · [Download the interactive explorer](https://github.com/Hc1012/SafePlant-Agent/raw/refs/heads/master/docs/outcome-explorer.html) · [Full results](docs/FINAL_RESULTS.md)
 
-![Final sealed evaluation safety comparison](docs/figures/headline_final_eval_safety.png)
+## Try it in a minute
 
-The final result is deliberately honest: the simulator gate blocked **31**
-unsafe first LLM proposals, but the LLM proposer did **not** outperform the
-simple baselines overall. It tied always-continue on safety (**0.6436**), while
-always-max-cool achieved the best safety (**0.6832**) and the fixed rule table
-the lowest mean regret (**224.26**). The main engineering result is therefore
-not “the LLM won”; it is that simulator gating made proposed actions auditable
-and prevented many unsafe executions, while still exposing model/hypothesis
-misses instead of hiding them.
+Open the downloaded HTML file in a browser. It contains 505 recorded decisions, with five methods evaluated on the same 101 scenarios. Choose a method and a fault group, then select **Fail → Pass** or **Pass → Fail**. Each case links the original suggestion to the gate verdict and final simulated outcome. The explorer runs offline without a model, API key or installation.
 
-![Final SafePlant architecture](docs/figures/final_architecture.png)
+The first LLM proposal failed the simulator’s criterion in 38 scenarios. The gate declined 31 and missed seven. Of those 31 declined proposals, four ended with a passing fallback. In two other cases, an initially passing action became a failure. The [post hoc comparison](docs/OUTCOMES.md) explains why screening a suggestion and improving the outcome are separate measurements.
 
-## Quickstart
+## Verify the saved results
+
+From the repository root, use Python 3.11 or later. These commands only read saved records and use the standard library.
+
+```sh
+python scripts/review_outcomes.py --check
+python tests/test_review_outcomes.py
+```
+
+## System design
+
+The simulator represents an exothermic continuous stirred tank reactor with a cooling jacket. Classical monitors and physics residuals feed a fault classifier. A proposer chooses from a fixed menu. A simulator checks each proposal against plausible faults and may accept it, try a fallback or escalate. A separate interlock sees the true simulated state.
+
+![System architecture](docs/figures/final_architecture.png)
+
+The original evaluation used seeds 100–109, with 110 simulated runs, 101 first alarms and nine runs without alarms. Its [frozen outputs](results/final/) include 149 cached LLM responses and no response failures. This prototype does not control equipment or model how a human operator responds.
+
+![Safety comparison on the held-out simulations](docs/figures/headline_final_eval_safety.png)
+
+## Development workflow
+
+The commands below document the original stages. They include dataset generation and previously completed experiments. For the published comparison, use the two read-only commands above.
+
+<details>
+<summary>Environment, development scripts and historical experiment commands</summary>
 
 ```bash
 python -m venv .venv
-# Windows: .\.venv\Scripts\Activate.ps1
-pip install -r requirements-lock.txt
-pip install -e .
-pytest -q                 # 105 tests in the frozen release
+# Windows PowerShell: .\.venv\Scripts\Activate.ps1
+# Linux / macOS: source .venv/bin/activate
+python -m pip install -r requirements-lock.txt
+python -m pip install -e .
+pytest -q                 # includes the saved-outcome checks added after release
 # On a source-only clone, data-dependent integration tests skip until artifacts are generated.
 python scripts/day1_verification.py       # steady state, eigenvalues, S-curve (the gate)
 python scripts/make_figures.py            # week-1 headline runs + figure
@@ -63,6 +73,8 @@ and numpy/scipy/pandas/PyYAML/pyarrow versions), and an
 `envelope_report.json` (including the dense solver-resolution peak
 temperature) to `out/runs/<run_id>/`. Same config + same seed →
 bit-identical trajectory, enforced by test.
+
+</details>
 
 ## The plant, briefly
 
@@ -141,8 +153,8 @@ the LLM action bundle remained fixed at
 The strong 31-scenario validation result did not generalise: LLM-first safety
 fell from 0.7742 to 0.6436 and no longer beat the baselines. The retry again
 made the policy worse. This is recorded as a failed prediction, not reframed.
-The gate nevertheless made **31 genuine saves** against LLM-first proposals,
-with **7 gate misses** and 37 over-blocks. F4 severe remained unmitigable for
+The screen declined **31 unsafe first proposals**, missed seven and declined 37 safe proposals.
+See the [paired outcome analysis](docs/OUTCOMES.md) for final results after intervention. F4 severe remained unmitigable for
 every proposer, confirming that catastrophic fast coolant loss belongs to the
 independent interlock rather than the action agent.
 
@@ -258,7 +270,7 @@ results/final/      FROZEN: sealed eval dataset summaries, scenarios, baselines,
 scripts/            verification, dataset/evaluation harnesses, and reproducible figures
 configs/scenarios/faults/   the 11-condition fault matrix (+ nominal)
 configs/confounders.yaml     calibrated benign-disturbance bounds (locked)
-tests/              105 tests, including frozen-artifact and final-eval integrity checks
+tests/              release integrity tests and post-release outcome checks
 docs/               specs, FINAL_RESULTS.md, DESIGN.md, DEVIATIONS.md, figures
 ```
 
@@ -268,8 +280,8 @@ docs/               specs, FINAL_RESULTS.md, DESIGN.md, DEVIATIONS.md, figures
   cannot import or call the executor directly.
 - **Temperature is the safety proxy.** Pressure, relief, vessel integrity,
   quench systems, and human operating procedures are not modelled.
-- **The gate is not a formal safety proof.** On the final split it saved 31
-  unsafe LLM-first proposals but missed 7 because the hypothesis set and plant
+- **The gate is not a formal safety proof.** On the final split it declined 31
+  unsafe first LLM proposals but missed seven because the hypothesis set and plant
   model can be wrong.
 - **Fast catastrophic utility loss remains outside agent authority.** F4 severe
   was unsafe for every proposer; the independent interlock is the backstop.
