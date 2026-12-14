@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SafePlant • Reactor replay</title>
+<link rel="stylesheet" href="replay.css"></head>
+<body>
+<header><div><strong><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#115852"/><path d="M3 14h5l3-8 4 14 3-8h5" stroke="#adf2c6" fill="none" stroke-width="2"/></svg>SafePlant</strong>
+<span class="mono">SIMULATION LAB</span><a href="https://github.com/Hc1012/SafePlant-Agent">Source code ↗</a></div></header>
+<main>
+<section class="intro"><div><h1>Reactor replay</h1><p>What happens when a simulator overrules an AI proposal?</p></div>
+<label>Alarm scenario<select id="case"></select></label></section>
+<noscript>This replay needs JavaScript. <a href="https://github.com/Hc1012/SafePlant-Agent/blob/master/docs/OUTCOMES.md">Read the analysis</a>.</noscript>
+<div class="grid">
+<section class="screen">
+<div class="top"><span class="mono">CSTR 01 &nbsp; / &nbsp; THERMAL RESPONSE</span><span id="clock"></span></div>
+<div class="stats"><div>Reactor <b id="temp"></b></div><div>Jacket <b id="jacket"></b></div><div>Reference <b id="other"></b></div></div>
+<svg id="chart" viewBox="0 0 650 270" role="img" aria-label="Simulated temperatures in kelvin against minutes since the alarm"></svg>
+<div id="keys"><span>● Selected reactor</span><span>● Cooling jacket</span><span>┄ Reference reactor</span></div>
+<div class="player"><button id="play">▶ Play</button><input type="range" id="time" min="0" step="0.1" value="0" aria-label="Minutes after alarm"><button id="reset" aria-label="Return to alarm">↺</button></div>
+<div class="controls"><label>Selected action<select id="action"></select></label><label>Compare with<select id="compare"></select></label></div>
+<div id="result" aria-live="polite"></div>
+</section>
+<section class="card">
+<div class="top"><h2>Decision log</h2><a id="log">Audit ↗</a></div>
+<div id="meta"></div>
+<ol><li><small>Classifier estimate</small><strong id="diagnosis"></strong></li>
+<li><small>First LLM proposal</small><strong id="proposal"></strong><details><summary>Model rationale</summary><p id="reason"></p></details></li>
+<li><small>Simulator verdict</small><strong id="gate"></strong><details><summary>Screening evidence</summary><p id="evidence"></p></details></li>
+<li><small>Recorded final action</small><strong id="final"></strong></li></ol>
+<p id="insight"></p>
+<button id="restore">Compare proposal &amp; final action</button>
+</section></div>
+<p class="note">Seven selected simulations. The graph replays sampled true states, including post-trip behaviour. Changing an action explores a counterfactual and leaves the recorded log unchanged. A pass requires no trip and a peak at or below 380 K. Peaks use solver steps between displayed samples.</p>
+<section class="grid lower"><article class="card"><h2>Same alarm, different policies</h2><p>Choose a row to load its final action against its original proposal.</p>
+<div id="methods"></div></article>
+<article class="card"><small>Across 101 alarms &nbsp; / &nbsp; Post hoc analysis</small><h2>Why did 27 declines still fail?</h2>
+<p>The screen declined 31 failing first proposals. Four recovered. We replayed every physical action for the other 27 with the recorded fault known.</p>
+<div class="bar"><b>18</b><b>9</b></div>
+<p><b>18</b> had no passing action on the menu. <b>9</b> had an alternative that passed in hindsight. All nine escalated, leaving the existing controller in place.</p>
+<a href="https://github.com/Hc1012/SafePlant-Agent/blob/master/docs/REPLAY.md">Review the analysis ↗</a> · <a href="outcome-explorer.html">All 505 decisions →</a></article></section>
+<footer>Joseph Chames &nbsp; / &nbsp; SafePlant Agent &nbsp; · &nbsp; Educational simulation only. No connection to equipment or live model.</footer>
+</main>
+<script>const replays=[];</script>
+<script src="trace-0.js"></script>
+<script src="trace-1.js"></script>
+<script src="trace-2.js"></script>
+<script src="trace-3.js"></script>
+<script src="trace-4.js"></script>
+<script src="trace-5.js"></script>
+<script src="trace-6.js"></script>
+<script src="replay.js"></script></body></html>
