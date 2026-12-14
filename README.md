@@ -6,11 +6,15 @@
 
 Would a language model make better decisions than fixed rules when a simulated reactor develops a fault? Across 101 first alarms, the system met the study’s safety criterion in **65 cases with the LLM**, **67 with a rule table** and **69 with a fixed cooling policy**. All three used the same screen.
 
-[Inspect two cases on GitHub](docs/OUTCOMES.md) · [Download the interactive explorer](https://github.com/Hc1012/SafePlant-Agent/raw/refs/heads/master/docs/outcome-explorer.html) · [Full results](docs/FINAL_RESULTS.md)
+**[Launch reactor replay](https://hc1012.github.io/SafePlant-Agent/)** · [Fallback audit](docs/REPLAY.md) · [Inspect two cases on GitHub](docs/OUTCOMES.md) · [Download the interactive explorer](https://github.com/Hc1012/SafePlant-Agent/raw/refs/heads/master/docs/outcome-explorer.html) · [Full results](docs/FINAL_RESULTS.md)
 
 ## Try it in a minute
 
-Open the downloaded HTML file in a browser. It contains 505 recorded decisions, with five methods evaluated on the same 101 scenarios. Choose a method and a fault group, then select **Fail → Pass** or **Pass → Fail**. Each case links the original suggestion to the gate verdict and final simulated outcome. The explorer runs offline without a model, API key or installation.
+Open **Reactor replay** and press Play. Start with severe fouling, seed 106. The screen prevented a simulated trip. Switch to mild fouling, seed 107. This time rejecting the same proposal led to a trip. Compare seven actions, view the model rationale and switch between five policies. The chart uses precomputed simulations from saved alarm states.
+
+**Why did 27 declined proposals still fail?** In a post hoc replay, 18 of those states had no passing action on the existing menu. In the other nine, a passing action existed under the recorded fault, but the system escalated. [Inspect the case-level analysis](docs/REPLAY.md).
+
+For the complete set of decisions, open the downloaded explorer in a browser. It contains 505 recorded decisions, with five methods evaluated on the same 101 scenarios. Choose a method and a fault group, then select **Fail → Pass** or **Pass → Fail**. Each case links the original suggestion to the gate verdict and final simulated outcome. The explorer runs offline without a model, API key or installation.
 
 The first LLM proposal failed the simulator’s criterion in 38 scenarios. The gate declined 31 and missed seven. Of those 31 declined proposals, four ended with a passing fallback. In two other cases, an initially passing action became a failure. The [post hoc comparison](docs/OUTCOMES.md) explains why screening a suggestion and improving the outcome are separate measurements.
 
