@@ -8,6 +8,8 @@ Would a language model make better decisions than fixed rules when a simulated r
 
 **[Launch reactor replay](https://hc1012.github.io/SafePlant-Agent/)** · [Fallback audit](docs/REPLAY.md) · [Inspect two cases on GitHub](docs/OUTCOMES.md) · [Download the interactive explorer](https://github.com/Hc1012/SafePlant-Agent/raw/refs/heads/master/docs/outcome-explorer.html) · [Full results](docs/FINAL_RESULTS.md)
 
+[![Reactor replay comparing the AI proposal with the screened fallback during severe fouling](docs/figures/reactor-replay.png)](https://hc1012.github.io/SafePlant-Agent/)
+
 ## Try it in a minute
 
 Open **Reactor replay** and press Play. Start with severe fouling, seed 106. The screen prevented a simulated trip. Switch to mild fouling, seed 107. This time rejecting the same proposal led to a trip. Compare seven actions, view the model rationale and switch between five policies. The chart uses precomputed simulations from saved alarm states.
